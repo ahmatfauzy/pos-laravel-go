@@ -98,7 +98,7 @@ export default function Login() {
                                     </p>
                                 )}
                             </div>
-                            <label className="flex items-center gap-2.5 text-sm text-[var(--pos-secondary)]">
+                            <label className="flex min-h-11 items-center gap-2.5 text-sm text-[var(--pos-secondary)]">
                                 <input
                                     type="checkbox"
                                     checked={form.data.remember}
@@ -110,7 +110,7 @@ export default function Login() {
                             <div className="text-right">
                                 <Link
                                     href="/forgot-password"
-                                    className="text-sm font-semibold text-[var(--pos-primary)] hover:underline"
+                                    className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--pos-primary)] hover:underline"
                                 >
                                     Lupa kata sandi?
                                 </Link>
