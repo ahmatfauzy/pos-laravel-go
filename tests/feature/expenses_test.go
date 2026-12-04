@@ -71,6 +71,27 @@ func TestApprovedCashExpenseUpdatesShiftAndCreatesCashMovement(t *testing.T) {
 	client.Get("/reports/financial").AssertInertia("Reports/Financial").
 		AssertProp("summary.expense_outflow", 75000).
 		AssertProp("summary.net_movement", -75000)
+
+	client.PostJSON("/expenses", map[string]any{"category": "Peralatan", "description": "Mesin kasir", "amount": 500000, "payment_kind": "cash"}).AssertRedirect("/expenses")
+	secondExpense, err := db.Table("expenses").WhereEq("outlet_id", outlet.ID).WhereEq("description", "Mesin kasir").First[models.Expense](client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.PostJSON("/expenses/"+strconv.FormatInt(secondExpense.ID, 10)+"/approve", map[string]any{"note": "Saldo tidak cukup"}).AssertStatus(422)
+	secondExpense, err = model.Find[models.Expense](client.Context(), secondExpense.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updatedShift, err = model.Find[models.CashierShift](client.Context(), shift.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if secondExpense.Status != "pending" || updatedShift.ExpectedCash != 425000 {
+		t.Fatalf("failed cash approval changed expense to %s or shift cash to %d", secondExpense.Status, updatedShift.ExpectedCash)
+	}
+	if movementCount, err := db.Table("cash_movements").WhereEq("shift_id", shift.ID).Count(client.Context()); err != nil || movementCount != 1 {
+		t.Fatalf("failed cash approval left %d cash movements (error: %v), want the original 1", movementCount, err)
+	}
 }
 
 func TestCashierCannotApproveOperationalExpense(t *testing.T) {
