@@ -174,7 +174,106 @@ export default function CustomersIndex() {
                 </SideSheet>
             )}
             <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {customers.data.map((customer) => (
+                        <article key={customer.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h3 className="break-words font-semibold">{customer.name}</h3>
+                                    <p className="mt-1 break-words text-sm text-[var(--pos-secondary)]">
+                                        {customer.phone || 'Tanpa nomor telepon'}
+                                    </p>
+                                    {customer.email && (
+                                        <p className="mt-0.5 break-all text-xs text-[var(--pos-muted)]">
+                                            {customer.email}
+                                        </p>
+                                    )}
+                                </div>
+                                <span
+                                    className={`shrink-0 text-xs font-semibold ${customer.is_active ? 'text-green-800' : 'text-[var(--pos-muted)]'}`}
+                                >
+                                    {customer.is_active ? 'Aktif' : 'Nonaktif'}
+                                </span>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Nomor member</dt>
+                                    <dd className="mt-0.5 break-all font-mono text-xs">
+                                        {customer.membership_number || '—'}
+                                    </dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Segmen</dt>
+                                    <dd className="mt-0.5">{segmentLabel(customer.segment)}</dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Transaksi</dt>
+                                    <dd className="mt-0.5 tabular-nums">
+                                        {customer.transaction_count.toLocaleString('id-ID')}
+                                    </dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Poin</dt>
+                                    <dd className="mt-0.5 tabular-nums">
+                                        {customer.loyalty_points.toLocaleString('id-ID')}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Total belanja</dt>
+                                    <dd className="mt-0.5 font-semibold tabular-nums">
+                                        {money.format(customer.total_spent)}
+                                    </dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Rata-rata transaksi</dt>
+                                    <dd className="mt-0.5 tabular-nums">{money.format(customer.average_spent)}</dd>
+                                </div>
+                            </dl>
+                            <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--pos-border)] pt-3">
+                                <Link
+                                    href={`/customers/${customer.id}/loyalty`}
+                                    className="pos-button-secondary min-h-11"
+                                >
+                                    Riwayat poin
+                                </Link>
+                                {canManage && (
+                                    <button
+                                        type="button"
+                                        onClick={() => edit(customer)}
+                                        className="pos-button min-h-11"
+                                    >
+                                        {customer.is_active ? 'Ubah' : 'Ubah / aktifkan'}
+                                    </button>
+                                )}
+                                {canManage && customer.is_active && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (
+                                                window.confirm(
+                                                    `Nonaktifkan ${customer.name}? Riwayat transaksinya tetap disimpan.`,
+                                                )
+                                            )
+                                                router.delete(`/customers/${customer.id}`);
+                                        }}
+                                        className="min-h-11 rounded-lg px-3 font-semibold text-red-800 hover:bg-red-50"
+                                    >
+                                        Nonaktifkan
+                                    </button>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+                    {customers.data.length === 0 && (
+                        <div className="px-3 py-10 text-center">
+                            <p className="font-semibold">Belum ada pelanggan</p>
+                            <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                Tambahkan pelanggan, atau lanjutkan transaksi sebagai pelanggan umum.
+                            </p>
+                        </div>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[1100px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>

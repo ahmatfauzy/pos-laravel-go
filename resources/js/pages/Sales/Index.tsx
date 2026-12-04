@@ -76,7 +76,73 @@ export default function SalesIndex() {
                 </form>
             </div>
             <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {sales.data.map((sale) => (
+                        <article key={sale.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                <h3 className="break-all font-mono text-xs font-semibold">{sale.number}</h3>
+                                <span className="text-xs font-semibold text-[var(--pos-secondary)]">
+                                    {sale.status === 'completed'
+                                        ? 'Selesai'
+                                        : sale.status === 'partially_returned'
+                                          ? 'Retur sebagian'
+                                          : sale.status === 'returned'
+                                            ? 'Diretur'
+                                            : sale.status === 'voided'
+                                              ? 'Dibatalkan'
+                                              : sale.status}
+                                </span>
+                            </div>
+                            <p className="mt-1 text-xs text-[var(--pos-muted)]">
+                                {new Date(sale.sold_at).toLocaleString('id-ID')}
+                            </p>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Subtotal</dt>
+                                    <dd className="mt-0.5 tabular-nums">{money.format(sale.subtotal)}</dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Total</dt>
+                                    <dd className="mt-0.5 font-semibold tabular-nums">{money.format(sale.total)}</dd>
+                                </div>
+                            </dl>
+                            <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--pos-border)] pt-3">
+                                <Link href={`/sales/${sale.id}/receipt`} className="pos-button-secondary min-h-11">
+                                    Struk
+                                </Link>
+                                {canRefund && (sale.status === 'completed' || sale.status === 'partially_returned') && (
+                                    <Link
+                                        href={`/sales/${sale.id}/returns/create`}
+                                        className="pos-button-secondary min-h-11"
+                                    >
+                                        Retur
+                                    </Link>
+                                )}
+                                {canVoid && sale.status === 'completed' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            voidForm.reset();
+                                            setVoidSale(sale);
+                                        }}
+                                        className="min-h-11 rounded-lg px-3 font-semibold text-red-800 hover:bg-red-50"
+                                    >
+                                        Batalkan
+                                    </button>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+                    {sales.data.length === 0 && (
+                        <div className="px-3 py-10 text-center">
+                            <p className="font-semibold">Belum ada transaksi</p>
+                            <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                Transaksi POS yang selesai akan muncul di sini.
+                            </p>
+                        </div>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[760px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>

@@ -65,14 +65,39 @@ export default function PurchasesIndex() {
                     </p>
                 </div>
                 {canManage && (
-                    <button
-                        type="button"
-                        disabled={!suppliers.length || !products.length}
-                        onClick={() => setSheetOpen(true)}
-                        className="pos-button"
-                    >
-                        Tambah purchase order
-                    </button>
+                    <div className="flex flex-col items-start gap-2">
+                        <button
+                            type="button"
+                            disabled={!suppliers.length || !products.length}
+                            onClick={() => setSheetOpen(true)}
+                            className="pos-button disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Tambah purchase order
+                        </button>
+                        {(!suppliers.length || !products.length) && (
+                            <p className="text-xs leading-5 text-[var(--pos-secondary)]">
+                                Untuk membuat pesanan, tambahkan{' '}
+                                {!suppliers.length && (
+                                    <Link
+                                        href="/suppliers"
+                                        className="font-semibold text-[var(--pos-primary)] underline underline-offset-2"
+                                    >
+                                        supplier
+                                    </Link>
+                                )}
+                                {!suppliers.length && !products.length && ' dan '}
+                                {!products.length && (
+                                    <Link
+                                        href="/products"
+                                        className="font-semibold text-[var(--pos-primary)] underline underline-offset-2"
+                                    >
+                                        produk
+                                    </Link>
+                                )}{' '}
+                                terlebih dahulu.
+                            </p>
+                        )}
+                    </div>
                 )}
             </div>
             {canManage && (
@@ -185,7 +210,53 @@ export default function PurchasesIndex() {
                 </SideSheet>
             )}
             <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {orders.data.map((order) => (
+                        <article key={order.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <h3 className="font-mono text-xs font-semibold">{order.number}</h3>
+                                    <p className="mt-1 text-xs text-[var(--pos-muted)]">
+                                        {new Date(order.created_at).toLocaleDateString('id-ID')}
+                                    </p>
+                                </div>
+                                <p className="font-semibold tabular-nums">{money.format(order.total)}</p>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Penerimaan</dt>
+                                    <dd className="mt-0.5">{receiveLabel(order.receiving_status)}</dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Pembayaran</dt>
+                                    <dd className="mt-0.5">{paymentLabel(order.payment_status)}</dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Sudah dibayar</dt>
+                                    <dd className="mt-0.5 tabular-nums">{money.format(order.paid_total)}</dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Sisa pembayaran</dt>
+                                    <dd className="mt-0.5 tabular-nums">
+                                        {money.format(Math.max(order.total - order.paid_total, 0))}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <Link href={`/purchases/${order.id}`} className="pos-button-secondary mt-3 min-h-11 w-full">
+                                Buka pesanan
+                            </Link>
+                        </article>
+                    ))}
+                    {orders.data.length === 0 && (
+                        <div className="px-3 py-10 text-center">
+                            <p className="font-semibold">Belum ada purchase order</p>
+                            <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                Pesanan yang dibuat akan tampil di sini.
+                            </p>
+                        </div>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[700px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>
