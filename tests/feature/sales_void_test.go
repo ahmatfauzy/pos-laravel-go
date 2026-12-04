@@ -81,7 +81,7 @@ func TestAuthorizedSaleVoidRestocksRefundsAndAuditsAtomically(t *testing.T) {
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.PostJSON("/outlet", map[string]any{"outlet_id": outlet.ID})
 	reportDate := now.In(time.FixedZone("Asia/Jakarta", 7*60*60)).Format("2006-01-02")
-	client.Get("/reports/sales?from=" + reportDate + "&to=" + reportDate).AssertInertia("Reports/Sales").
+	client.Get("/reports/sales?from="+reportDate+"&to="+reportDate).AssertInertia("Reports/Sales").
 		AssertProp("categorySales.0.name", "Tanpa kategori").
 		AssertProp("categorySales.0.total", 200).
 		AssertProp("paymentMix.0.name", "Tunai").
