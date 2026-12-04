@@ -216,6 +216,15 @@ export default function AppLayout({
                                 >
                                     <Icon name="clock" /> Shift kasir
                                 </Link>
+                                {auth.permissions.includes('cash.manage') && (
+                                    <Link
+                                        href="/cash-registers"
+                                        className={navClass('/cash-registers', true)}
+                                        aria-current={isActive('/cash-registers') ? 'page' : undefined}
+                                    >
+                                        Register kasir
+                                    </Link>
+                                )}
                                 {auth.permissions.includes('expenses.view') && (
                                     <Link
                                         href="/expenses"
@@ -471,6 +480,15 @@ export default function AppLayout({
                                     className={mobileNavClass('/shifts')}
                                 >
                                     Shift
+                                </Link>
+                            )}
+                            {auth.permissions.includes('cash.manage') && (
+                                <Link
+                                    href="/cash-registers"
+                                    aria-current={isActive('/cash-registers') ? 'page' : undefined}
+                                    className={mobileNavClass('/cash-registers')}
+                                >
+                                    Register
                                 </Link>
                             )}
                             {auth.permissions.includes('expenses.view') && (

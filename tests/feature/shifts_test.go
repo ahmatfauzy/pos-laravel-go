@@ -44,16 +44,21 @@ func TestCashierShiftCloseReconcilesPhysicalCash(t *testing.T) {
 	if err := model.Create(client.Context(), &register); err != nil {
 		t.Fatal(err)
 	}
+	selectedRegister := models.CashRegister{OutletID: outlet.ID, Name: "Kasir dua", IsActive: true}
+	if err := model.Create(client.Context(), &selectedRegister); err != nil {
+		t.Fatal(err)
+	}
 
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
-	client.From("/shifts").PostJSON("/shifts", map[string]any{"opening_cash": 1_000_000}).AssertRedirect("/pos")
+	client.From("/shifts").PostJSON("/shifts", map[string]any{"cash_register_id": selectedRegister.ID, "opening_cash": 1_000_000}).AssertRedirect("/pos")
 	shift, err := db.Table("cashier_shifts").WhereEq("cashier_id", user.ID).WhereEq("outlet_id", outlet.ID).First[models.CashierShift](client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if shift.OpeningCash != 1_000_000 || shift.ExpectedCash != 1_000_000 || shift.Status != "open" {
-		t.Fatalf("new shift is opening=%d expected=%d status=%s", shift.OpeningCash, shift.ExpectedCash, shift.Status)
+	if shift.CashRegisterID != selectedRegister.ID || shift.OpeningCash != 1_000_000 || shift.ExpectedCash != 1_000_000 || shift.Status != "open" {
+		t.Fatalf("new shift is register=%d opening=%d expected=%d status=%s", shift.CashRegisterID, shift.OpeningCash, shift.ExpectedCash, shift.Status)
 	}
+	client.From("/shifts").PostJSON("/shifts", map[string]any{"cash_register_id": register.ID, "opening_cash": 100_000}).AssertStatus(422)
 	client.From("/shifts").PostJSON("/shifts/movements", map[string]any{"kind": "in", "amount": 20_000, "reason": "Tambah uang kecil"}).AssertRedirect("/shifts")
 	client.From("/shifts").PostJSON("/shifts/movements", map[string]any{"kind": "out", "amount": 100_000, "reason": "Belanja operasional"}).AssertRedirect("/shifts")
 	client.From("/shifts").PostJSON("/shifts/movements", map[string]any{"kind": "out", "amount": 920_001, "reason": "Melebihi saldo"}).AssertStatus(422)

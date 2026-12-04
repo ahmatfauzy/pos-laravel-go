@@ -39,7 +39,7 @@ The checklist tracks the requested production POS scope. A checked item means th
 
 ## Phase 4 — POS core
 
-- [x] Cashier shifts and cash movements (open, in/out, close, discrepancy).
+- [x] Cashier shifts and cash movements (open, in/out, close, discrepancy), with separately managed outlet registers, register selection per shift, active-shift protection, outlet isolation, and audited register changes.
 - [x] Server-side product search by name/SKU/barcode, category filtering, pagination, and F2/F4/F8/F9 shortcuts.
 - [x] POS fullscreen mode hides application navigation and keeps the exit control available while scrolling.
 - [x] Product variant SKUs have independent barcode/stock and visible labels through catalog and checkout.

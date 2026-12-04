@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/cashregisters"
 	"app/handlers/catalogattributes"
 	"app/handlers/categories"
 	"app/handlers/customers"
@@ -104,6 +105,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/sales/{sale}/returns", salesreturns.Store).Name("sales.returns.store")
 		route.Get("/sales/{sale}/receipt", sales.Receipt).Name("sales.receipt")
 		route.Get("/shifts", shifts.Index).Name("shifts.index")
+		route.Get("/cash-registers", cashregisters.Index).Name("cash-registers.index")
+		route.Post("/cash-registers", cashregisters.Store).Name("cash-registers.store")
+		route.Put("/cash-registers/{register}", cashregisters.Update).Name("cash-registers.update")
 		route.Post("/shifts", shifts.Open).Name("shifts.open")
 		route.Post("/shifts/movements", shifts.Movement).Name("shifts.movement")
 		route.Post("/shifts/close", shifts.Close).Name("shifts.close")

@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 type Shift = {
     id: number;
+    cash_register_id: number;
     opening_cash: number;
     expected_cash: number;
     actual_cash: number | null;
@@ -16,13 +17,20 @@ type Shift = {
     created_at: string;
     closed_at: string | null;
 };
-type Props = { shifts: Shift[]; current: Shift | null; errors: Record<string, string[]> };
+type CashRegister = { id: number; name: string; is_active: boolean };
+type Props = {
+    shifts: Shift[];
+    current: Shift | null;
+    registers: CashRegister[];
+    registerNames: Record<number, string>;
+    errors: Record<string, string[]>;
+};
 const money = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 
 export default function ShiftsIndex() {
-    const { shifts, current, errors } = usePage<Props>().props;
+    const { shifts, current, registers, registerNames, errors } = usePage<Props>().props;
     const [sheet, setSheet] = useState<'open' | 'movement' | 'close' | null>(null);
-    const opening = useForm({ opening_cash: 0, note: '' });
+    const opening = useForm({ cash_register_id: registers[0]?.id ?? 0, opening_cash: 0, note: '' });
     const closing = useForm({ actual_cash: current?.expected_cash ?? 0, note: '' });
     const movement = useForm({ kind: 'in', amount: 0, reason: '' });
 
@@ -59,7 +67,12 @@ export default function ShiftsIndex() {
                 <div className="grid gap-5 xl:grid-cols-[1fr_0.8fr]">
                     <section className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] p-5 sm:p-6">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <h3 className="text-base font-semibold">Shift sedang berjalan</h3>
+                            <div>
+                                <h3 className="text-base font-semibold">Shift sedang berjalan</h3>
+                                <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                    Register: {registerNames[current.cash_register_id] ?? 'Kasir 1'}
+                                </p>
+                            </div>
                             <div className="flex gap-2">
                                 <button
                                     type="button"
@@ -110,6 +123,22 @@ export default function ShiftsIndex() {
                 description="Masukkan saldo awal di laci kas sebelum transaksi pertama."
             >
                 <form onSubmit={(event) => submit(event, 'open')} className="space-y-4">
+                    {registers.length > 0 && (
+                        <Field label="Register kasir" error={errors.cash_register_id?.[0]}>
+                            <select
+                                className="pos-input"
+                                value={opening.data.cash_register_id}
+                                onChange={(event) => opening.setData('cash_register_id', Number(event.target.value))}
+                                required
+                            >
+                                {registers.map((register) => (
+                                    <option key={register.id} value={register.id}>
+                                        {register.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </Field>
+                    )}
                     <Field label="Saldo awal (Rp)" error={errors.opening_cash?.[0]}>
                         <RupiahInput
                             className="pos-input"
@@ -204,10 +233,11 @@ export default function ShiftsIndex() {
                 </div>
                 {shifts.length ? (
                     <div className="overflow-x-auto">
-                        <table className="w-full min-w-[560px] text-left text-sm">
+                        <table className="w-full min-w-[660px] text-left text-sm">
                             <thead className="bg-[var(--pos-raised)] text-xs uppercase text-[var(--pos-secondary)]">
                                 <tr>
                                     <th className="px-5 py-3">Mulai</th>
+                                    <th className="px-4 py-3">Register</th>
                                     <th className="px-4 py-3 text-right">Saldo awal</th>
                                     <th className="px-4 py-3 text-right">Perkiraan akhir</th>
                                     <th className="px-4 py-3">Status</th>
@@ -219,6 +249,9 @@ export default function ShiftsIndex() {
                                     <tr key={shift.id}>
                                         <td className="px-5 py-3">
                                             {formatShiftDate(shift.opened_at, shift.created_at)}
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {registerNames[shift.cash_register_id] ?? 'Kasir'}
                                         </td>
                                         <td className="px-4 py-3 text-right tabular-nums">
                                             {money.format(shift.opening_cash)}
