@@ -227,49 +227,92 @@ export default function ShiftsIndex() {
                     </button>
                 </form>
             </SideSheet>
-            <section className="mt-6 overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="border-b border-[var(--pos-border)] px-5 py-4">
+            <section className="mt-6 overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
+                <div className="border-b border-[var(--pos-border)] px-2 py-4 sm:px-5">
                     <h3 className="font-semibold">Riwayat shift</h3>
                 </div>
                 {shifts.length ? (
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[660px] text-left text-sm">
-                            <thead className="bg-[var(--pos-raised)] text-xs uppercase text-[var(--pos-secondary)]">
-                                <tr>
-                                    <th className="px-5 py-3">Mulai</th>
-                                    <th className="px-4 py-3">Register</th>
-                                    <th className="px-4 py-3 text-right">Saldo awal</th>
-                                    <th className="px-4 py-3 text-right">Perkiraan akhir</th>
-                                    <th className="px-4 py-3">Status</th>
-                                    <th className="px-5 py-3 text-right">Selisih</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[var(--pos-border)]">
-                                {shifts.map((shift) => (
-                                    <tr key={shift.id}>
-                                        <td className="px-5 py-3">
-                                            {formatShiftDate(shift.opened_at, shift.created_at)}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {registerNames[shift.cash_register_id] ?? 'Kasir'}
-                                        </td>
-                                        <td className="px-4 py-3 text-right tabular-nums">
-                                            {money.format(shift.opening_cash)}
-                                        </td>
-                                        <td className="px-4 py-3 text-right tabular-nums">
-                                            {money.format(shift.expected_cash)}
-                                        </td>
-                                        <td className="px-4 py-3">{shift.status === 'open' ? 'Aktif' : 'Ditutup'}</td>
-                                        <td className="px-5 py-3 text-right tabular-nums">
-                                            {shift.cash_discrepancy == null
-                                                ? '—'
-                                                : money.format(shift.cash_discrepancy)}
-                                        </td>
+                    <>
+                        <div className="grid gap-3 p-3 sm:hidden">
+                            {shifts.map((shift) => (
+                                <article key={shift.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <h4 className="font-semibold">
+                                                {registerNames[shift.cash_register_id] ?? 'Kasir'}
+                                            </h4>
+                                            <p className="mt-1 text-xs text-[var(--pos-muted)]">
+                                                {formatShiftDate(shift.opened_at, shift.created_at)}
+                                            </p>
+                                        </div>
+                                        <span className="text-xs font-semibold text-[var(--pos-secondary)]">
+                                            {shift.status === 'open' ? 'Aktif' : 'Ditutup'}
+                                        </span>
+                                    </div>
+                                    <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                        <div>
+                                            <dt className="text-xs text-[var(--pos-muted)]">Saldo awal</dt>
+                                            <dd className="mt-0.5 tabular-nums">{money.format(shift.opening_cash)}</dd>
+                                        </div>
+                                        <div className="text-right">
+                                            <dt className="text-xs text-[var(--pos-muted)]">Perkiraan akhir</dt>
+                                            <dd className="mt-0.5 font-semibold tabular-nums">
+                                                {money.format(shift.expected_cash)}
+                                            </dd>
+                                        </div>
+                                        <div className="col-span-2 border-t border-[var(--pos-border)] pt-3">
+                                            <dt className="text-xs text-[var(--pos-muted)]">Selisih</dt>
+                                            <dd className="mt-0.5 tabular-nums">
+                                                {shift.cash_discrepancy == null
+                                                    ? '—'
+                                                    : money.format(shift.cash_discrepancy)}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                </article>
+                            ))}
+                        </div>
+                        <div className="hidden overflow-x-auto sm:block">
+                            <table className="w-full min-w-[660px] text-left text-sm">
+                                <thead className="bg-[var(--pos-raised)] text-xs uppercase text-[var(--pos-secondary)]">
+                                    <tr>
+                                        <th className="px-5 py-3">Mulai</th>
+                                        <th className="px-4 py-3">Register</th>
+                                        <th className="px-4 py-3 text-right">Saldo awal</th>
+                                        <th className="px-4 py-3 text-right">Perkiraan akhir</th>
+                                        <th className="px-4 py-3">Status</th>
+                                        <th className="px-5 py-3 text-right">Selisih</th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody className="divide-y divide-[var(--pos-border)]">
+                                    {shifts.map((shift) => (
+                                        <tr key={shift.id}>
+                                            <td className="px-5 py-3">
+                                                {formatShiftDate(shift.opened_at, shift.created_at)}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {registerNames[shift.cash_register_id] ?? 'Kasir'}
+                                            </td>
+                                            <td className="px-4 py-3 text-right tabular-nums">
+                                                {money.format(shift.opening_cash)}
+                                            </td>
+                                            <td className="px-4 py-3 text-right tabular-nums">
+                                                {money.format(shift.expected_cash)}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {shift.status === 'open' ? 'Aktif' : 'Ditutup'}
+                                            </td>
+                                            <td className="px-5 py-3 text-right tabular-nums">
+                                                {shift.cash_discrepancy == null
+                                                    ? '—'
+                                                    : money.format(shift.cash_discrepancy)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
                 ) : (
                     <p className="px-5 py-10 text-sm text-[var(--pos-secondary)]">
                         Belum ada riwayat shift pada outlet ini.

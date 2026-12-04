@@ -59,8 +59,80 @@ export default function ExpensesIndex() {
                 )}
             </div>
 
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="overflow-x-auto">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {expenses.map((expense) => (
+                        <article key={expense.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h3 className="font-semibold">{expense.category}</h3>
+                                    <p className="mt-1 text-xs text-[var(--pos-muted)]">
+                                        {new Date(expense.created_at).toLocaleString('id-ID', {
+                                            dateStyle: 'medium',
+                                            timeStyle: 'short',
+                                        })}
+                                    </p>
+                                </div>
+                                <Status status={expense.status} />
+                            </div>
+                            <p className="mt-3 text-sm text-[var(--pos-secondary)]">{expense.description}</p>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Pembayaran</dt>
+                                    <dd className="mt-0.5">
+                                        {expense.payment_kind === 'cash' ? 'Tunai' : 'Non-tunai'}
+                                    </dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Nominal</dt>
+                                    <dd className="mt-0.5 font-semibold tabular-nums">
+                                        {money.format(expense.amount)}
+                                    </dd>
+                                </div>
+                            </dl>
+                            {expense.decision_note && (
+                                <p className="mt-3 border-t border-[var(--pos-border)] pt-3 text-xs text-[var(--pos-muted)]">
+                                    Catatan: {expense.decision_note}
+                                </p>
+                            )}
+                            {canApprove && expense.status === 'pending' && (
+                                <div className="mt-3 flex gap-2 border-t border-[var(--pos-border)] pt-3">
+                                    <button
+                                        type="button"
+                                        className="min-h-11 flex-1 rounded-lg border border-[var(--pos-border)] px-3 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        onClick={() => {
+                                            setSelected(expense);
+                                            decision.reset();
+                                            setSheet('reject');
+                                        }}
+                                    >
+                                        Tolak
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="min-h-11 flex-1 rounded-lg bg-[var(--pos-primary)] px-3 text-sm font-semibold text-[var(--pos-surface)] hover:bg-[var(--pos-primary-hover)]"
+                                        onClick={() => {
+                                            setSelected(expense);
+                                            decision.reset();
+                                            setSheet('approve');
+                                        }}
+                                    >
+                                        Setujui
+                                    </button>
+                                </div>
+                            )}
+                        </article>
+                    ))}
+                    {expenses.length === 0 && (
+                        <div className="rounded-lg border border-[var(--pos-border)] px-4 py-10 text-center">
+                            <h3 className="font-display text-lg font-semibold">Belum ada pengeluaran</h3>
+                            <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                Pengajuan biaya outlet akan muncul di sini.
+                            </p>
+                        </div>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[760px] text-left text-sm">
                         <thead className="border-b border-[var(--pos-border)] bg-[var(--pos-raised)]/60 text-xs text-[var(--pos-secondary)]">
                             <tr>

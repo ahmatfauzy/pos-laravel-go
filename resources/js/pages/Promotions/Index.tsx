@@ -131,8 +131,77 @@ export default function PromotionsIndex() {
                 </button>
             </div>
 
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="overflow-x-auto">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {promotions.map((promotion) => (
+                        <article key={promotion.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h3 className="font-semibold">{promotion.name}</h3>
+                                    <p className="mt-1 text-xs tracking-wide text-[var(--pos-secondary)]">
+                                        {promotion.code}
+                                    </p>
+                                </div>
+                                <Status active={promotion.is_active} />
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Promo</dt>
+                                    <dd className="mt-0.5 tabular-nums">
+                                        {promotion.kind === 'bogo'
+                                            ? `Beli ${promotion.buy_quantity} gratis ${promotion.free_quantity}`
+                                            : promotion.discount_type === 'percent'
+                                              ? `${promotion.discount_value}%`
+                                              : money.format(promotion.discount_value)}
+                                    </dd>
+                                    {promotion.category_id && (
+                                        <dd className="mt-1 text-xs text-[var(--pos-muted)]">
+                                            {categories.find((category) => category.id === promotion.category_id)
+                                                ?.name ?? 'Kategori'}
+                                        </dd>
+                                    )}
+                                    {promotion.minimum_subtotal > 0 && (
+                                        <dd className="mt-1 text-xs text-[var(--pos-muted)]">
+                                            Min. {money.format(promotion.minimum_subtotal)}
+                                        </dd>
+                                    )}
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Penggunaan</dt>
+                                    <dd className="mt-0.5 tabular-nums">
+                                        {promotion.usage_count.toLocaleString('id-ID')} /{' '}
+                                        {promotion.maximum_uses ?? '∞'}
+                                    </dd>
+                                </div>
+                                <div className="col-span-2 border-t border-[var(--pos-border)] pt-3">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Outlet</dt>
+                                    <dd className="mt-0.5">
+                                        {promotion.outlet_id
+                                            ? (outlets.find((outlet) => outlet.id === promotion.outlet_id)?.name ??
+                                              'Outlet nonaktif')
+                                            : 'Semua outlet'}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <button
+                                type="button"
+                                onClick={() => edit(promotion)}
+                                className="mt-3 min-h-11 w-full rounded-lg border border-[var(--pos-border)] px-3 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                            >
+                                {promotion.is_active ? 'Edit promosi' : 'Edit / aktifkan'}
+                            </button>
+                        </article>
+                    ))}
+                    {promotions.length === 0 && (
+                        <div className="rounded-lg border border-[var(--pos-border)] px-4 py-10 text-center">
+                            <h3 className="font-display text-lg font-semibold">Belum ada promosi</h3>
+                            <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                Buat kode promo untuk mulai menerapkan diskon pada checkout.
+                            </p>
+                        </div>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[800px] text-left text-sm">
                         <thead className="border-b border-[var(--pos-border)] bg-[var(--pos-raised)]/60 text-xs text-[var(--pos-secondary)]">
                             <tr>
