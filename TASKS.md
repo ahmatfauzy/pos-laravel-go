@@ -1,0 +1,78 @@
+# POS implementation checklist
+
+The checklist tracks the requested production POS scope. A checked item means the capability is implemented and verified, not merely scaffolded.
+
+## Phase 1 — Foundation
+
+- [x] Confirm Laravel for Go v0.1.1 APIs and runtime configuration.
+- [x] Define core business, user, role, permission, outlet, inventory, sales, purchasing, and audit schema/models.
+- [x] Login/logout, authenticated profile/password changes, and email password reset with single-use expiring links and generic responses.
+- [ ] Broader session management controls remain; production mail/queue operations and session configuration are documented (mail delivery still needs deployment credentials/configuration).
+- [x] Enforce role and outlet authorization on implemented backend routes.
+- [x] Build the Indonesian application shell and permission-aware navigation for implemented modules.
+- [x] Add setup/seed path for the first owner account without production default credentials.
+
+## Phase 2 — Master data
+
+- [x] Product CRUD, archive/reactivation, viewable price history, CSV import/export, and active-outlet stock editing through the inventory ledger.
+- [x] Brand/unit management, product associations, reactivation, and printable Code 39 barcode/price labels in 58 mm and 80 mm layouts.
+- [x] Category create, update, and archive flows.
+- [x] Supplier CRUD and purchase history foundation.
+- [x] Customer CRUD and POS association with active-customer validation.
+- [x] Customer purchase totals, transaction count, and average spend use completed sale/refund records.
+- [x] Inactive products, categories, suppliers, customers, users, outlets, promotions, and payment methods remain listed, editable, and reactivatable; feature tests cover products, categories, suppliers, customers, users, outlets, promotions, and payment methods.
+- [x] Loyalty settings, checkout point earning/redemption, auditable balance ledger, customer point history, and proportional point reversals for returns/voids.
+- [x] Customer segmentation is derived from completed transaction count (prospect, first purchase, returning customer).
+- [x] Loyalty feature tests cover earning/redemption, insufficient balance, inactive program, redemption limits, proportional partial/full return reversals, void reversal, and segment transitions.
+- [x] Outlet create/update/deactivation and user create/update with outlet-scoped roles.
+- [x] Owner-authorized custom role and permission management; built-in roles stay locked, and role deletion is blocked while assigned.
+- [x] Payment-method management and persistent business tax settings; inactive payment methods remain editable/reactivatable and cannot break historical sale records.
+
+## Phase 3 — Inventory and purchasing
+
+- [x] Per-outlet inventory ledger, manual stock adjustments, and atomic stock opname reconciliation with audit movements.
+- [x] Atomic per-outlet stock transfer with paired ledger movements and weighted average cost.
+- [x] Outlet-scoped inventory valuation report uses current weighted-average stock cost.
+- [x] Expiry batch support with FEFO checkout, lot-preserving returns/transfers, receipt tracking, manual adjustments, stock opname, and expiry visibility; focused feature tests pass.
+- [x] Purchase orders, partial/full goods receipts, supplier payments, and audited supplier returns with inventory ledger movements and credit balance.
+- [x] Checkout/receipt concurrency controls and negative-stock prevention for supported workflows.
+
+## Phase 4 — POS core
+
+- [x] Cashier shifts and cash movements (open, in/out, close, discrepancy).
+- [x] Server-side product search by name/SKU/barcode, category filtering, pagination, and F2/F4/F9 shortcuts.
+- [x] POS fullscreen mode hides application navigation and keeps the exit control available while scrolling.
+- [x] Product variant SKUs have independent barcode/stock and visible labels through catalog and checkout.
+- [x] Tax, notes, customer association, split tender, permission-gated discounts, and persistent hold/resume transactions.
+- [x] Atomic checkout, manual payment recording, split payments, stock deduction, and duplicate prevention.
+- [x] Thermal receipt layout selector, browser print/save PDF, and reprint entry point.
+
+## Phase 5 — Extended operations
+
+- [x] Sales history and audited partial/full return, refund recording, restocking, and cash reconciliation.
+- [x] Authorized full sale void/reversal with stock restoration, refund, cash reconciliation, and audit log.
+- [x] Fixed/percentage voucher codes with outlet, period, minimum subtotal, and atomic usage limits; buy-X-get-Y discounts the cheapest eligible whole units, supports category/customer targeting, and stays exclusive with manual discounts. Loyalty redemption is enforced and audited at checkout.
+- [x] Outlet-scoped operational expense requests with manager approval/rejection, audit trail, and approved cash expenses reconciled against the originating open cashier shift.
+
+## Phase 6 — Analytics
+
+- [x] Dashboard overview metrics and recent sales/stock indicators from database records.
+- [x] Sales report shows date-filtered totals, refunds, gross profit, approved operating expenses, estimated recorded operating profit, top products, category sales, and payment-method mix with CSV/print actions.
+- [x] Inventory valuation report uses outlet-level weighted average cost with paginated, searchable product rows.
+- [x] Purchasing report shows period orders and receipts, supplier totals, current outstanding orders/payables, and CSV/print actions.
+- [ ] Outlet/cashier/day trends, dedicated financial cash flow, and inventory movement/aging/expiry analytics remain.
+
+## Phase 7 — UI/UX refinement
+
+- [x] Preserve the user-designated `DESIGN.md` system and run Impeccable checks (automated detector is clean; visual capture is blocked because Chrome is unavailable).
+- [x] Create/edit data entry forms open in a right-side sheet across master data, inventory, purchasing, profile, and cashier shift workflows.
+- [ ] Responsive layouts, accessibility, empty/loading/error states, and keyboard usability.
+- [ ] Verify POS and management pages at desktop, tablet, and mobile sizes.
+
+## Phase 8 — Production hardening
+
+- [ ] Feature tests for authentication, authorization, outlet isolation, and critical workflows (auth, password reset, role/permission boundaries, checkout, duplicate prevention, loyalty earning/redemption and return/void reversals, purchasing receipt/payment/return, and POS hold/resume covered so far).
+- [ ] Financial/inventory edge cases, duplicate requests, and concurrency tests.
+- [x] Lint, formatting, static analysis, feature tests, TypeScript typecheck, and production frontend build pass.
+- [x] Deployment, backup/restore, environment, and operational documentation.
+- [ ] Review remaining integrations and document any credential-dependent work honestly.

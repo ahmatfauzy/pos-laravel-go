@@ -21,6 +21,11 @@ Laravel is accessible, powerful, and provides tools required for large, robust a
 
 Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
 
+## POS application
+
+Deployment, production configuration, background workers, health checks, and
+PostgreSQL backup/restore instructions are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ## Code of Conduct
 
 In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
