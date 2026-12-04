@@ -56,6 +56,7 @@ func TestApprovedCashExpenseUpdatesShiftAndCreatesCashMovement(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.PostJSON("/expenses/"+strconv.FormatInt(expense.ID, 10)+"/approve", map[string]any{"note": "Struk sudah diperiksa"}).AssertRedirect("/expenses")
+	client.PostJSON("/expenses/"+strconv.FormatInt(expense.ID, 10)+"/approve", map[string]any{"note": "Permintaan duplikat"}).AssertStatus(422)
 	updatedShift, err := model.Find[models.CashierShift](client.Context(), shift.ID)
 	if err != nil {
 		t.Fatal(err)
