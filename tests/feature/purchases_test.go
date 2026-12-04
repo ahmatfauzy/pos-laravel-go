@@ -135,6 +135,29 @@ func TestPurchaseOrderOnlyAddsStockWhenGoodsAreReceived(t *testing.T) {
 		AssertProp("summary.supplier_payable", 3300).
 		AssertProp("suppliers.0.name", "Pemasok").
 		AssertProp("outstandingOrders.0.number", order.Number)
+	secondOrderResponse := client.PostJSON("/purchases", map[string]any{
+		"supplier_id": supplier.ID,
+		"items":       []map[string]any{{"product_id": product.ID, "quantity": "5", "unit_cost": 1200}},
+	})
+	secondOrder, err := model.Query[models.PurchaseOrder]().WhereEq("supplier_id", supplier.ID).Where("id", ">", order.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	secondOrderResponse.AssertRedirect(fmt.Sprintf("/purchases/%d", secondOrder.ID))
+	secondItems, err := db.Table("purchase_order_items").WhereEq("purchase_order_id", secondOrder.ID).Get[models.PurchaseOrderItem](client.Context())
+	if err != nil || len(secondItems) != 1 {
+		t.Fatalf("loaded %d items for second purchase order (error: %v), want 1", len(secondItems), err)
+	}
+	client.PostJSON(fmt.Sprintf("/purchases/%d/receive", secondOrder.ID), map[string]any{
+		"items": []map[string]any{{"purchase_order_item_id": secondItems[0].ID, "quantity_received": "5", "batch_number": "LOT-C", "expires_on": "2099-05-01"}},
+	}).AssertRedirect(fmt.Sprintf("/purchases/%d", secondOrder.ID))
+	stock, err = db.Table("inventories").WhereEq("product_id", product.ID).WhereEq("outlet_id", outlet.ID).First[models.Inventory](client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !stock.Quantity.Equal(numeric.FromInt(10)) || !stock.AverageUnitCost.Equal(numeric.FromInt(1050)) {
+		t.Fatalf("weighted inventory is quantity=%s cost=%s, want quantity 10 at cost 1050", stock.Quantity.String(), stock.AverageUnitCost.String())
+	}
 	client.PostJSON(orderPath+"/payments", map[string]any{"amount": 3300}).AssertRedirect(orderPath)
 	order, err = model.Find[models.PurchaseOrder](client.Context(), order.ID)
 	if err != nil {
@@ -173,8 +196,8 @@ func TestPurchaseOrderOnlyAddsStockWhenGoodsAreReceived(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !stock.Quantity.Equal(numeric.FromInt(4)) {
-		t.Fatalf("stock after return is %s, want 4", stock.Quantity.String())
+	if !stock.Quantity.Equal(numeric.FromInt(9)) {
+		t.Fatalf("stock after return is %s, want 9", stock.Quantity.String())
 	}
 	returnRows, err := db.Table("purchase_returns").WhereEq("purchase_order_id", order.ID).Count(client.Context())
 	if err != nil {
