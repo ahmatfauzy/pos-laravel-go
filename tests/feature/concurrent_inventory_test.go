@@ -143,6 +143,120 @@ func TestConcurrentStockTransfersCannotMoveTheSameLastUnitTwice(t *testing.T) {
 	}
 }
 
+func TestConcurrentPurchaseReceiptsCannotReceiveTheSameOrderQuantityTwice(t *testing.T) {
+	databaseURL := concurrentTestDatabase(t)
+	first := concurrentClient(t, databaseURL)
+	first.Command("migrate").AssertSuccessful()
+	first.Command("db:seed").AssertSuccessful()
+	second := concurrentClient(t, databaseURL)
+
+	password, err := hash.Make(first.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Owner", Email: "concurrent-receipt@example.com", Password: password, IsActive: true}
+	if err := model.Create(first.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	role, err := model.Query[models.Role]().WhereEq("slug", "owner").First(first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	business := models.Business{Name: "Bisnis Penerimaan Paralel"}
+	if err := model.Create(first.Context(), &business); err != nil {
+		t.Fatal(err)
+	}
+	outlet := models.Outlet{BusinessID: business.ID, Code: "MAIN", Name: "Toko Utama", IsActive: true}
+	if err := model.Create(first.Context(), &outlet); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(first.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(first.Context(), &models.UserOutlet{UserID: user.ID, OutletID: outlet.ID}); err != nil {
+		t.Fatal(err)
+	}
+	otherUser, _ := addConcurrentCashier(t, first, user.Email, role.ID, outlet, "receipt")
+	supplier := models.Supplier{BusinessID: business.ID, Name: "Pemasok", IsActive: true}
+	if err := model.Create(first.Context(), &supplier); err != nil {
+		t.Fatal(err)
+	}
+	product := models.Product{BusinessID: business.ID, Name: "Teh", SKU: "TEH-RECEIPT", CostPrice: 800, SellingPrice: 1500, StockTracked: true, IsActive: true}
+	if err := model.Create(first.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+	for i, client := range []*laraveltest.Client{first, second} {
+		email := user.Email
+		if i == 1 {
+			email = otherUser.Email
+		}
+		client.From("/login").Post("/login", url.Values{"email": {email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	}
+
+	created := first.PostJSON("/purchases", map[string]any{
+		"supplier_id": supplier.ID,
+		"items":       []map[string]any{{"product_id": product.ID, "quantity": "5", "unit_cost": 800}},
+	})
+	order, err := db.Table("purchase_orders").WhereEq("supplier_id", supplier.ID).First[models.PurchaseOrder](first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	created.AssertRedirect("/purchases/" + strconv.FormatInt(order.ID, 10))
+	item, err := db.Table("purchase_order_items").WhereEq("purchase_order_id", order.ID).First[models.PurchaseOrderItem](first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := map[string]any{"items": []map[string]any{{"purchase_order_item_id": item.ID, "quantity_received": "5"}}}
+	start := make(chan struct{})
+	responses := make([]*webtest.Response, 2)
+	var requests sync.WaitGroup
+	for i, client := range []*laraveltest.Client{first, second} {
+		requests.Add(1)
+		go func(i int, client *laraveltest.Client) {
+			defer requests.Done()
+			<-start
+			responses[i] = client.PostJSON("/purchases/"+strconv.FormatInt(order.ID, 10)+"/receive", request)
+		}(i, client)
+	}
+	close(start)
+	requests.Wait()
+
+	successes, rejected := 0, 0
+	for _, response := range responses {
+		switch response.Status {
+		case 200:
+			if len(response.Redirects) == 0 {
+				t.Fatalf("receipt returned HTTP 200 without a redirect: %s", response.Body)
+			}
+			successes++
+		case 422:
+			if !strings.Contains(strings.ToLower(response.Body), "purchase order ini tidak dapat menerima barang lagi") {
+				t.Fatalf("competing receipt failed for an unexpected reason: %s", response.Body)
+			}
+			rejected++
+		default:
+			t.Fatalf("concurrent receipt returned HTTP %d: %s", response.Status, response.Body)
+		}
+	}
+	if successes != 1 || rejected != 1 {
+		t.Fatalf("concurrent receipts had %d successful and %d rejected requests, want 1 each", successes, rejected)
+	}
+	updatedItem, err := model.Find[models.PurchaseOrderItem](first.Context(), item.ID)
+	if err != nil || !updatedItem.QuantityReceived.Equal(numeric.FromInt(5)) {
+		t.Fatalf("received purchase quantity is %s (error: %v), want 5", updatedItem.QuantityReceived.String(), err)
+	}
+	stock, err := db.Table("inventories").WhereEq("product_id", product.ID).WhereEq("outlet_id", outlet.ID).First[models.Inventory](first.Context())
+	if err != nil || !stock.Quantity.Equal(numeric.FromInt(5)) {
+		t.Fatalf("inventory quantity after competing receipts is %s (error: %v), want 5", stock.Quantity.String(), err)
+	}
+	if count, err := db.Table("goods_receipts").WhereEq("purchase_order_id", order.ID).Count(first.Context()); err != nil || count != 1 {
+		t.Fatalf("recorded %d goods receipts (error: %v), want 1", count, err)
+	}
+	if count, err := db.Table("inventory_movements").WhereEq("reference_type", "goods_receipt").Count(first.Context()); err != nil || count != 1 {
+		t.Fatalf("recorded %d receipt movements (error: %v), want 1", count, err)
+	}
+}
+
 func TestConcurrentStockOutAndCheckoutCannotOversellTheLastUnit(t *testing.T) {
 	databaseURL := concurrentTestDatabase(t)
 	first := concurrentClient(t, databaseURL)
