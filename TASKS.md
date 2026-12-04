@@ -83,6 +83,7 @@ The checklist tracks the requested production POS scope. A checked item means th
   - [x] Concurrent stock-transfer requests from two distinct authorized users through independent PostgreSQL application pools cannot move the same last unit twice; the accepted transfer, rejected request, balances, and paired ledger movements are asserted. The race passed five consecutive runs.
   - [x] Concurrent full-return requests from two distinct cashiers cannot refund or restock the same sale item twice; the accepted return, rejected request, refund count, stock balance, and movement ledger are asserted. The race passed five consecutive runs.
   - [x] Concurrent goods-receipt requests from two authorized users cannot receive the same purchase-order quantity twice; the accepted receipt, rejected request, received quantity, stock balance, and movement ledger are asserted. The race passed five consecutive runs.
+  - [x] Concurrent supplier payments that individually fit but exceed the purchase-order balance together cannot overpay; accepted/rejected responses, paid total, payment status, and payment ledger are asserted. The race passed five consecutive runs.
 - [x] Lint, formatting, static analysis, feature tests, TypeScript typecheck, and production frontend build pass.
 - [x] Deployment, backup/restore, environment, and operational documentation.
 - [x] Document integration status: electronic tenders are manually recorded (no gateway/webhooks); production password-reset mail needs deployment transport credentials and delivery verification.

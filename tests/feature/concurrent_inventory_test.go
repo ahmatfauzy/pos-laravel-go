@@ -257,6 +257,109 @@ func TestConcurrentPurchaseReceiptsCannotReceiveTheSameOrderQuantityTwice(t *tes
 	}
 }
 
+func TestConcurrentSupplierPaymentsCannotOverpayPurchaseOrder(t *testing.T) {
+	databaseURL := concurrentTestDatabase(t)
+	first := concurrentClient(t, databaseURL)
+	first.Command("migrate").AssertSuccessful()
+	first.Command("db:seed").AssertSuccessful()
+	second := concurrentClient(t, databaseURL)
+
+	password, err := hash.Make(first.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Owner", Email: "concurrent-payment@example.com", Password: password, IsActive: true}
+	if err := model.Create(first.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	role, err := model.Query[models.Role]().WhereEq("slug", "owner").First(first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	business := models.Business{Name: "Bisnis Pembayaran Paralel"}
+	if err := model.Create(first.Context(), &business); err != nil {
+		t.Fatal(err)
+	}
+	outlet := models.Outlet{BusinessID: business.ID, Code: "MAIN", Name: "Toko Utama", IsActive: true}
+	if err := model.Create(first.Context(), &outlet); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(first.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(first.Context(), &models.UserOutlet{UserID: user.ID, OutletID: outlet.ID}); err != nil {
+		t.Fatal(err)
+	}
+	otherUser, _ := addConcurrentCashier(t, first, user.Email, role.ID, outlet, "payment")
+	supplier := models.Supplier{BusinessID: business.ID, Name: "Pemasok", IsActive: true}
+	if err := model.Create(first.Context(), &supplier); err != nil {
+		t.Fatal(err)
+	}
+	product := models.Product{BusinessID: business.ID, Name: "Teh", SKU: "TEH-PAYMENT", CostPrice: 800, SellingPrice: 1500, StockTracked: true, IsActive: true}
+	if err := model.Create(first.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+	for i, client := range []*laraveltest.Client{first, second} {
+		email := user.Email
+		if i == 1 {
+			email = otherUser.Email
+		}
+		client.From("/login").Post("/login", url.Values{"email": {email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	}
+	created := first.PostJSON("/purchases", map[string]any{
+		"supplier_id": supplier.ID,
+		"items":       []map[string]any{{"product_id": product.ID, "quantity": "5", "unit_cost": 1000}},
+	})
+	order, err := db.Table("purchase_orders").WhereEq("supplier_id", supplier.ID).First[models.PurchaseOrder](first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	orderPath := "/purchases/" + strconv.FormatInt(order.ID, 10)
+	created.AssertRedirect(orderPath)
+	request := map[string]any{"amount": 3000}
+	start := make(chan struct{})
+	responses := make([]*webtest.Response, 2)
+	var requests sync.WaitGroup
+	for i, client := range []*laraveltest.Client{first, second} {
+		requests.Add(1)
+		go func(i int, client *laraveltest.Client) {
+			defer requests.Done()
+			<-start
+			responses[i] = client.PostJSON(orderPath+"/payments", request)
+		}(i, client)
+	}
+	close(start)
+	requests.Wait()
+
+	successes, rejected := 0, 0
+	for _, response := range responses {
+		switch response.Status {
+		case 200:
+			if len(response.Redirects) == 0 {
+				t.Fatalf("payment returned HTTP 200 without a redirect: %s", response.Body)
+			}
+			successes++
+		case 422:
+			if !strings.Contains(strings.ToLower(response.Body), "pembayaran melebihi sisa utang") {
+				t.Fatalf("competing payment failed for an unexpected reason: %s", response.Body)
+			}
+			rejected++
+		default:
+			t.Fatalf("concurrent supplier payment returned HTTP %d: %s", response.Status, response.Body)
+		}
+	}
+	if successes != 1 || rejected != 1 {
+		t.Fatalf("concurrent supplier payments had %d successful and %d rejected requests, want 1 each", successes, rejected)
+	}
+	updated, err := model.Find[models.PurchaseOrder](first.Context(), order.ID)
+	if err != nil || updated.PaidTotal != 3000 || updated.PaymentStatus != "partial" {
+		t.Fatalf("purchase order payment total is %d with status %q (error: %v), want 3000 and partial", updated.PaidTotal, updated.PaymentStatus, err)
+	}
+	if count, err := db.Table("purchase_payments").WhereEq("purchase_order_id", order.ID).Count(first.Context()); err != nil || count != 1 {
+		t.Fatalf("recorded %d supplier payments (error: %v), want 1", count, err)
+	}
+}
+
 func TestConcurrentStockOutAndCheckoutCannotOversellTheLastUnit(t *testing.T) {
 	databaseURL := concurrentTestDatabase(t)
 	first := concurrentClient(t, databaseURL)
