@@ -44,7 +44,48 @@ type Breakdown struct {
 }
 
 type InventoryFilters struct {
-	Q string `json:"q"`
+	Q    string `json:"q"`
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
+type InventoryMovementBreakdown struct {
+	Kind        string          `json:"kind"`
+	Entries     int64           `json:"entries"`
+	NetQuantity numeric.Decimal `json:"net_quantity"`
+	GrossValue  numeric.Decimal `json:"gross_value"`
+}
+
+type InventoryMovementRow struct {
+	ID             int64           `json:"id"`
+	Name           string          `json:"name"`
+	SKU            string          `json:"sku"`
+	Kind           string          `json:"kind"`
+	QuantityChange numeric.Decimal `json:"quantity_change"`
+	UnitCost       numeric.Decimal `json:"unit_cost"`
+	Reason         *string         `json:"reason"`
+	CreatedAt      time.Time       `json:"created_at"`
+}
+
+type ExpiryRow struct {
+	ID         int64           `json:"id"`
+	Name       string          `json:"name"`
+	SKU        string          `json:"sku"`
+	Batch      *string         `json:"batch_number"`
+	ExpiresOn  *time.Time      `json:"expires_on"`
+	Expired    bool            `json:"expired"`
+	Quantity   numeric.Decimal `json:"quantity"`
+	UnitCost   numeric.Decimal `json:"unit_cost"`
+	Valuation  int64           `json:"valuation"`
+}
+
+type SlowMovingRow struct {
+	ProductID     int64           `json:"product_id"`
+	Name          string          `json:"name"`
+	SKU           string          `json:"sku"`
+	Quantity      numeric.Decimal `json:"quantity"`
+	LastSoldAt    *time.Time      `json:"last_sold_at"`
+	DaysSinceSale int             `json:"days_since_sale"`
 }
 
 type InventoryValuationRow struct {
@@ -280,6 +321,29 @@ func Inventory(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	location, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		location = time.FixedZone("Asia/Jakarta", 7*60*60)
+	}
+	today := time.Now().In(location)
+	to := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, location)
+	from := to.AddDate(0, 0, -29)
+	if filters.From != "" {
+		from, err = time.ParseInLocation("2006-01-02", filters.From, location)
+		if err != nil {
+			return web.Invalid("from", "Tanggal mulai tidak valid.")
+		}
+	}
+	if filters.To != "" {
+		to, err = time.ParseInLocation("2006-01-02", filters.To, location)
+		if err != nil {
+			return web.Invalid("to", "Tanggal akhir tidak valid.")
+		}
+	}
+	if to.Before(from) || to.Sub(from) > 366*24*time.Hour {
+		return web.Invalid("to", "Rentang laporan harus berurutan dan maksimal satu tahun.")
+	}
+	end := to.AddDate(0, 0, 1)
 	term := strings.TrimSpace(filters.Q)
 	baseQuery := db.Table("inventories as i").Join("products as p", "p.id", "=", "i.product_id").
 		WhereEq("i.outlet_id", outlet.ID).WhereEq("p.business_id", outlet.BusinessID).WhereNull("p.deleted_at")
@@ -316,9 +380,63 @@ func Inventory(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
+	movementBreakdown, err := db.Table("inventory_movements").WhereEq("outlet_id", outlet.ID).
+		Where("created_at", ">=", from).Where("created_at", "<", end).
+		Select("kind").SelectRaw("count(*) as entries").SelectRaw("coalesce(sum(quantity_change), 0) as net_quantity").
+		SelectRaw("coalesce(sum(abs(quantity_change) * unit_cost), 0) as gross_value").
+		GroupBy("kind").OrderByDesc("entries").Get[InventoryMovementBreakdown](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	movementRows, err := db.Table("inventory_movements as im").
+		Join("products as p", "p.id", "=", "im.product_id").
+		WhereEq("im.outlet_id", outlet.ID).WhereEq("p.business_id", outlet.BusinessID).
+		Where("im.created_at", ">=", from).Where("im.created_at", "<", end).
+		Select("im.id", "p.name as name", "p.sku as sku", "im.kind", "im.quantity_change", "im.unit_cost", "im.reason", "im.created_at").
+		OrderByDesc("im.created_at").Limit(100).Get[InventoryMovementRow](r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	todayStart := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, location)
+	expiryCutoff := todayStart.AddDate(0, 0, 90)
+	expiryRows, err := db.Select[ExpiryRow](r, `
+		select b.id, p.name, p.sku, b.batch_number, b.expires_on, b.expires_on < ? as expired, b.quantity, b.unit_cost,
+		       round(b.quantity * b.unit_cost)::bigint as valuation
+		from inventory_batches b
+		join products p on p.id = b.product_id
+		where b.outlet_id = ? and p.business_id = ? and p.deleted_at is null
+		  and b.quantity > 0 and b.expires_on is not null and b.expires_on <= ?
+		order by b.expires_on asc, p.name asc, b.id asc limit 100`, todayStart, outlet.ID, outlet.BusinessID, expiryCutoff)
+	if err != nil {
+		return web.Fail(err)
+	}
+	slowCutoff := todayStart.AddDate(0, 0, -90)
+	slowMoving, err := db.Select[SlowMovingRow](r, `
+		select p.id as product_id, p.name, p.sku, i.quantity,
+		       ls.last_sold_at,
+		       greatest(0, (?::date - coalesce(ls.last_sold_at::date, p.created_at::date)))::int as days_since_sale
+		from inventories i
+		join products p on p.id = i.product_id
+		left join (
+			select si.product_id, max(s.sold_at) as last_sold_at
+			from sale_items si
+			join sales s on s.id = si.sale_id
+			where s.business_id = ? and s.outlet_id = ? and s.status in ('completed', 'partially_returned')
+			group by si.product_id
+		) ls on ls.product_id = p.id
+		where p.business_id = ? and p.deleted_at is null and i.outlet_id = ? and i.quantity > 0
+		  and coalesce(ls.last_sold_at, p.created_at) <= ?
+		order by ls.last_sold_at asc nulls first, p.name asc limit 100`,
+		todayStart, outlet.BusinessID, outlet.ID, outlet.BusinessID, outlet.ID, slowCutoff)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Reports/Inventory", inertia.Props{
 		"rows": page.Items(), "links": page.Links(), "total": page.Total(), "search": term,
 		"summary": InventoryValuationSummary{Products: products, Units: units, Value: totalValue},
+		"movementBreakdown": movementBreakdown, "movementRows": movementRows,
+		"expiryRows": expiryRows, "slowMoving": slowMoving,
+		"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"),
 	})
 }
 

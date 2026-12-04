@@ -3,6 +3,7 @@ package feature_test
 import (
 	"net/url"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
@@ -235,10 +236,29 @@ func TestInventoryValuationReportUsesCurrentOutletWeightedCost(t *testing.T) {
 	if err := model.Create(client.Context(), &otherStock); err != nil {
 		t.Fatal(err)
 	}
+	product, err := model.Query[models.Product]().WhereEq("sku", "VAL-01").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	movement := models.InventoryMovement{ProductID: product.ID, OutletID: outlet.ID, Kind: "purchase_receipt",
+		QuantityBefore: numeric.FromInt(2), QuantityChange: numeric.FromInt(1), QuantityAfter: numeric.FromInt(3),
+		UnitCost: numeric.FromInt(800), CreatedAt: now}
+	if err := model.Create(client.Context(), &movement); err != nil {
+		t.Fatal(err)
+	}
+	expiresOn := now.AddDate(0, 0, 30)
+	batch := models.InventoryBatch{ProductID: product.ID, OutletID: outlet.ID, BatchNumber: stringPointer("LOT-REPORT"),
+		ExpiresOn: &expiresOn, Quantity: numeric.FromInt(4), UnitCost: numeric.FromInt(800)}
+	if err := model.Create(client.Context(), &batch); err != nil {
+		t.Fatal(err)
+	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.PostJSON("/outlet", map[string]any{"outlet_id": outlet.ID})
 	client.Get("/reports/inventory").AssertInertia("Reports/Inventory").
 		AssertProp("summary.products", 2).
 		AssertProp("summary.units", "5.000").
-		AssertProp("summary.value", 3100)
+		AssertProp("summary.value", 3100).
+		AssertProp("movementRows.0.kind", "purchase_receipt").
+		AssertProp("expiryRows.0.batch_number", "LOT-REPORT")
 }
