@@ -351,6 +351,62 @@ func TestCashierCheckoutDeductsStockAndReconcilesCashAtomically(t *testing.T) {
 		AssertProp("summary.gross_profit", 0)
 }
 
+func TestCashierCannotCheckoutWithoutOpenShift(t *testing.T) {
+	client := tests.New(t)
+	password, err := hash.Make(client.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Kasir", Email: "shift-required@example.com", Password: password, IsActive: true}
+	if err := model.Create(client.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	role, err := model.Query[models.Role]().WhereEq("slug", "cashier").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	business := models.Business{Name: "Bisnis Shift Wajib"}
+	if err := model.Create(client.Context(), &business); err != nil {
+		t.Fatal(err)
+	}
+	outlet := models.Outlet{BusinessID: business.ID, Code: "SHIFT", Name: "Toko Shift", IsActive: true}
+	if err := model.Create(client.Context(), &outlet); err != nil {
+		t.Fatal(err)
+	}
+	outletID := outlet.ID
+	if err := model.Create(client.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID, OutletID: &outletID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(client.Context(), &models.UserOutlet{UserID: user.ID, OutletID: outlet.ID}); err != nil {
+		t.Fatal(err)
+	}
+	method := models.PaymentMethod{BusinessID: business.ID, Code: "cash", Name: "Tunai", Kind: "cash", IsActive: true}
+	if err := model.Create(client.Context(), &method); err != nil {
+		t.Fatal(err)
+	}
+	product := models.Product{BusinessID: business.ID, Name: "Air Mineral", SKU: "SHIFT-01", SellingPrice: 1500, StockTracked: true, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+	stock := models.Inventory{ProductID: product.ID, OutletID: outlet.ID, Quantity: numeric.FromInt(3)}
+	if err := model.Create(client.Context(), &stock); err != nil {
+		t.Fatal(err)
+	}
+	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	client.PostJSON("/pos/checkout", map[string]any{
+		"idempotency_key": "checkout-without-shift-0001",
+		"items":           []map[string]any{{"product_id": product.ID, "quantity": "1"}},
+		"payments":        []map[string]any{{"payment_method_id": method.ID, "amount": 1500}},
+	}).AssertStatus(422)
+	if count, err := db.Table("sales").WhereEq("business_id", business.ID).Count(client.Context()); err != nil || count != 0 {
+		t.Fatalf("created %d sales without an open shift (error: %v), want 0", count, err)
+	}
+	updatedStock, err := model.Find[models.Inventory](client.Context(), stock.ID)
+	if err != nil || !updatedStock.Quantity.Equal(numeric.FromInt(3)) {
+		t.Fatalf("stock after checkout without a shift is %s (error: %v), want 3", updatedStock.Quantity.String(), err)
+	}
+}
+
 func stringPointer(value string) *string { return &value }
 
 func expiryDate(value string) *time.Time {
