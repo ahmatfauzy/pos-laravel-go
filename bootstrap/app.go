@@ -23,6 +23,7 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Users: []laravel.UserProvider{laravel.Users[models.User](models.Users{})},
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,
@@ -54,8 +55,56 @@ func Options() laravel.Options {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
-	return inertia.Props{
+	props := inertia.Props{
 		"name":   config.From(r).App.Name,
 		"status": r.Session().Get("status"),
-	}, nil
+		"auth": inertia.Props{
+			"user":        nil,
+			"permissions": []string{},
+			"outlets":     []models.Outlet{},
+		},
+	}
+
+	user := models.CurrentUser(r)
+	if user == nil {
+		return props, nil
+	}
+
+	permissions, err := models.PermissionKeys(r, user.ID)
+	if err != nil {
+		return nil, err
+	}
+	outlets, err := models.AccessibleOutlets(r, user.ID)
+	if err != nil {
+		return nil, err
+	}
+	activeOutletID, ok := r.Session().Value[int64]("active_outlet_id")
+	if !ok || !containsOutlet(outlets, activeOutletID) {
+		activeOutletID = 0
+		if len(outlets) > 0 {
+			activeOutletID = outlets[0].ID
+		}
+	}
+
+	props["auth"] = inertia.Props{
+		"user": inertia.Props{
+			"id":    user.ID,
+			"name":  user.Name,
+			"email": user.Email,
+		},
+		"permissions":    permissions,
+		"outlets":        outlets,
+		"activeOutletId": activeOutletID,
+	}
+
+	return props, nil
+}
+
+func containsOutlet(outlets []models.Outlet, id int64) bool {
+	for _, outlet := range outlets {
+		if outlet.ID == id {
+			return true
+		}
+	}
+	return false
 }
