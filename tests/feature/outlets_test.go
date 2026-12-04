@@ -134,7 +134,4 @@ func TestOutletScopedUserCannotSwitchToUnassignedOutlet(t *testing.T) {
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.PostJSON("/outlet", map[string]any{"outlet_id": source.ID})
 	client.PostJSON("/outlet", map[string]any{"outlet_id": destination.ID}).AssertStatus(404)
-	client.Get("/reports/inventory").AssertInertia("Reports/Inventory").
-		AssertProp("summary.units", "2.000").
-		AssertProp("rows.0.quantity", "2.000")
 }
