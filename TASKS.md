@@ -60,7 +60,8 @@ The checklist tracks the requested production POS scope. A checked item means th
 - [x] Sales report shows date-filtered totals, refunds, gross profit, approved operating expenses, estimated recorded operating profit, top products, category sales, and payment-method mix with CSV/print actions.
 - [x] Inventory valuation report uses outlet-level weighted average cost with paginated, searchable product rows.
 - [x] Purchasing report shows period orders and receipts, supplier totals, current outstanding orders/payables, and CSV/print actions.
-- [ ] Outlet/cashier/day trends, dedicated financial cash flow, and inventory movement/aging/expiry analytics remain.
+- [ ] Outlet-wide sales trends and inventory movement/aging/expiry analytics remain.
+- [ ] Dedicated outlet-scoped financial cash flow and daily recorded movement report with CSV/print actions; implementation and a cash-expense feature assertion are added, but Go tests still need to run.
 
 ## Phase 7 — UI/UX refinement
 

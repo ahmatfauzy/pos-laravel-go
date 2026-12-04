@@ -68,6 +68,9 @@ func TestApprovedCashExpenseUpdatesShiftAndCreatesCashMovement(t *testing.T) {
 	client.Get("/reports/sales").AssertInertia("Reports/Sales").
 		AssertProp("summary.approved_expenses", 75000).
 		AssertProp("summary.estimated_operating_profit", -75000)
+	client.Get("/reports/financial").AssertInertia("Reports/Financial").
+		AssertProp("summary.expense_outflow", 75000).
+		AssertProp("summary.net_movement", -75000)
 }
 
 func TestCashierCannotApproveOperationalExpense(t *testing.T) {

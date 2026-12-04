@@ -251,6 +251,13 @@ export default function AppLayout({
                                 >
                                     <Icon name="receipt" /> Laporan pembelian
                                 </Link>
+                                <Link
+                                    href="/reports/financial"
+                                    className={navClass('/reports/financial')}
+                                    aria-current={isActive('/reports/financial') ? 'page' : undefined}
+                                >
+                                    <Icon name="chart" /> Arus kas tercatat
+                                </Link>
                             </div>
                         )}
                         {auth.permissions.includes('outlets.view') && (
@@ -480,6 +487,12 @@ export default function AppLayout({
                                         className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                     >
                                         Pembelian
+                                    </Link>
+                                    <Link
+                                        href="/reports/financial"
+                                        className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    >
+                                        Arus kas
                                     </Link>
                                 </>
                             )}

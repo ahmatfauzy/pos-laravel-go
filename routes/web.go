@@ -95,6 +95,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/reports/sales", reports.Sales).Name("reports.sales")
 		route.Get("/reports/inventory", reports.Inventory).Name("reports.inventory")
 		route.Get("/reports/purchases", reports.Purchases).Name("reports.purchases")
+		route.Get("/reports/financial", reports.Financial).Name("reports.financial")
 		route.Get("/promotions", promotions.Index).Name("promotions.index")
 		route.Post("/promotions", promotions.Store).Name("promotions.store")
 		route.Put("/promotions/{promotion}", promotions.Update).Name("promotions.update")
