@@ -133,7 +133,20 @@ func TestCashierCheckoutDeductsStockAndReconcilesCashAtomically(t *testing.T) {
 		"items":           []map[string]any{{"product_id": product.ID, "quantity": "4"}},
 		"payments":        []map[string]any{{"payment_method_id": cash.ID, "amount": 6000}},
 	}).AssertStatus(422)
-	for _, key := range []string{"underpaid-checkout-0001", "oversold-checkout-0001"} {
+	product.IsActive = false
+	if err := model.Save(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+	client.PostJSON("/pos/checkout", map[string]any{
+		"idempotency_key": "inactive-product-checkout-01",
+		"items":           []map[string]any{{"product_id": product.ID, "quantity": "1"}},
+		"payments":        []map[string]any{{"payment_method_id": cash.ID, "amount": 1500}},
+	}).AssertStatus(422)
+	product.IsActive = true
+	if err := model.Save(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"underpaid-checkout-0001", "oversold-checkout-0001", "inactive-product-checkout-01"} {
 		if exists, err := db.Table("sales").WhereEq("idempotency_key", key).Exists(client.Context()); err != nil || exists {
 			t.Fatalf("invalid checkout %q created a sale (exists=%t, error=%v)", key, exists, err)
 		}
