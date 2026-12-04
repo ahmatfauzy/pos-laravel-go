@@ -2,6 +2,7 @@ package profile
 
 import (
 	"context"
+	"strconv"
 	"strings"
 
 	"go.laravel.com/db"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/handlers/sessions"
 	"app/models"
 )
 
@@ -38,7 +40,14 @@ func Show(r *web.Request) *web.Response {
 	if user == nil {
 		return web.Abort(401)
 	}
-	return inertia.Render("Profile/Index", inertia.Props{"user": map[string]string{"name": user.Name, "email": user.Email}})
+	devices, sessionManagementAvailable, err := sessions.ForUser(r, user.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Profile/Index", inertia.Props{
+		"user":     map[string]string{"name": user.Name, "email": user.Email},
+		"sessions": devices, "sessionManagementAvailable": sessionManagementAvailable,
+	})
 }
 
 func Update(r *web.Request) *web.Response {
@@ -96,6 +105,9 @@ func Update(r *web.Request) *web.Response {
 	})
 	if err != nil {
 		return web.Fail(err)
+	}
+	if form.NewPassword != "" {
+		r.Session().DestroyOtherSessions(strconv.FormatInt(user.ID, 10))
 	}
 	return web.Redirect("/profile")
 }

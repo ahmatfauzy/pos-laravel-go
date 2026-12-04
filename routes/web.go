@@ -47,6 +47,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/logout", sessions.Destroy).Name("logout")
 		route.Get("/profile", profile.Show).Name("profile.show")
 		route.Put("/profile", profile.Update).Name("profile.update")
+		route.Post("/profile/sessions/end-others", sessions.DestroyOthers).Name("profile.sessions.destroy-others")
 		route.Post("/outlet", outlets.SwitchActive).Name("outlet.switch")
 		route.Get("/outlets", outlets.Index).Name("outlets.index")
 		route.Post("/outlets", outlets.Store).Name("outlets.store")

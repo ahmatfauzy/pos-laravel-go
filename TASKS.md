@@ -7,7 +7,7 @@ The checklist tracks the requested production POS scope. A checked item means th
 - [x] Confirm Laravel for Go v0.1.1 APIs and runtime configuration.
 - [x] Define core business, user, role, permission, outlet, inventory, sales, purchasing, and audit schema/models.
 - [x] Login/logout, authenticated profile/password changes, and email password reset with single-use expiring links and generic responses.
-- [ ] Broader session management controls remain; production mail/queue operations and session configuration are documented (mail delivery still needs deployment credentials/configuration).
+- [x] Review active database-backed sessions and end sessions on other devices; password changes revoke other sessions (production mail delivery still needs deployment credentials/configuration).
 - [x] Enforce role and outlet authorization on implemented backend routes.
 - [x] Build the Indonesian application shell and permission-aware navigation for implemented modules.
 - [x] Add setup/seed path for the first owner account without production default credentials.
