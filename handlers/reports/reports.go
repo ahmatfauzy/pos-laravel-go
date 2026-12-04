@@ -76,15 +76,15 @@ type InventoryMovementRow struct {
 }
 
 type ExpiryRow struct {
-	ID         int64           `json:"id"`
-	Name       string          `json:"name"`
-	SKU        string          `json:"sku"`
-	Batch      *string         `json:"batch_number"`
-	ExpiresOn  *time.Time      `json:"expires_on"`
-	Expired    bool            `json:"expired"`
-	Quantity   numeric.Decimal `json:"quantity"`
-	UnitCost   numeric.Decimal `json:"unit_cost"`
-	Valuation  int64           `json:"valuation"`
+	ID          int64           `json:"id"`
+	Name        string          `json:"name"`
+	SKU         string          `json:"sku"`
+	BatchNumber *string         `json:"batch_number"`
+	ExpiresOn   *time.Time      `json:"expires_on"`
+	Expired     bool            `json:"expired"`
+	Quantity    numeric.Decimal `json:"quantity"`
+	UnitCost    numeric.Decimal `json:"unit_cost"`
+	Valuation   int64           `json:"valuation"`
 }
 
 type SlowMovingRow struct {
@@ -338,7 +338,7 @@ func Sales(r *web.Request) *web.Response {
 			EstimatedOperatingProfit: grossProfit - approvedExpenses, AverageSale: average},
 		"topProducts": topProducts, "categorySales": categorySales, "paymentMix": paymentMix, "cashierSales": cashierSales,
 		"dailyTrend": dailyTrend,
-		"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"),
+		"from":       from.Format("2006-01-02"), "to": to.Format("2006-01-02"),
 	})
 }
 
@@ -475,7 +475,7 @@ func Inventory(r *web.Request) *web.Response {
 	}
 	return inertia.Render("Reports/Inventory", inertia.Props{
 		"rows": page.Items(), "links": page.Links(), "total": page.Total(), "search": term,
-		"summary": InventoryValuationSummary{Products: products, Units: units, Value: totalValue},
+		"summary":           InventoryValuationSummary{Products: products, Units: units, Value: totalValue},
 		"movementBreakdown": movementBreakdown, "movementRows": movementRows,
 		"expiryRows": expiryRows, "slowMoving": slowMoving,
 		"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"),
