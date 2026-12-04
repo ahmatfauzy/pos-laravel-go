@@ -213,4 +213,51 @@ func TestPurchaseOrderOnlyAddsStockWhenGoodsAreReceived(t *testing.T) {
 	if returnMovements != 1 {
 		t.Fatalf("created %d inventory return movements, want 1", returnMovements)
 	}
+
+	rollbackProduct := models.Product{BusinessID: business.ID, Name: "Biskuit", SKU: "BISKUIT-ROLLBACK", CostPrice: 500, SellingPrice: 900, StockTracked: true, IsActive: true}
+	if err := model.Create(client.Context(), &rollbackProduct); err != nil {
+		t.Fatal(err)
+	}
+	rollbackOrderResponse := client.PostJSON("/purchases", map[string]any{
+		"supplier_id": supplier.ID,
+		"items": []map[string]any{
+			{"product_id": product.ID, "quantity": "2", "unit_cost": 900},
+			{"product_id": rollbackProduct.ID, "quantity": "2", "unit_cost": 500},
+		},
+	})
+	rollbackOrder, err := db.Table("purchase_orders").WhereEq("supplier_id", supplier.ID).OrderByDesc("id").First[models.PurchaseOrder](client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rollbackOrderPath := fmt.Sprintf("/purchases/%d", rollbackOrder.ID)
+	rollbackOrderResponse.AssertRedirect(rollbackOrderPath)
+	rollbackItems, err := db.Table("purchase_order_items").WhereEq("purchase_order_id", rollbackOrder.ID).OrderBy("id").Get[models.PurchaseOrderItem](client.Context())
+	if err != nil || len(rollbackItems) != 2 {
+		t.Fatalf("loaded %d rollback order items (error: %v), want 2", len(rollbackItems), err)
+	}
+	receiptMovementCount, err := db.Table("inventory_movements").WhereEq("reference_type", "goods_receipt").Count(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.PostJSON(rollbackOrderPath+"/receive", map[string]any{
+		"items": []map[string]any{
+			{"purchase_order_item_id": rollbackItems[0].ID, "quantity_received": "2", "batch_number": "LOT-ROLLBACK", "expires_on": "2099-06-01"},
+			{"purchase_order_item_id": rollbackItems[1].ID, "quantity_received": "3"},
+		},
+	}).AssertStatus(422)
+	for _, item := range rollbackItems {
+		updatedItem, err := model.Find[models.PurchaseOrderItem](client.Context(), item.ID)
+		if err != nil || !updatedItem.QuantityReceived.IsZero() {
+			t.Fatalf("purchase item %d received %s after failed multi-item receipt (error: %v), want 0", item.ID, updatedItem.QuantityReceived.String(), err)
+		}
+	}
+	if count, err := db.Table("goods_receipts").WhereEq("purchase_order_id", rollbackOrder.ID).Count(client.Context()); err != nil || count != 0 {
+		t.Fatalf("failed multi-item receipt left %d goods receipts (error: %v), want 0", count, err)
+	}
+	if count, err := db.Table("inventory_movements").WhereEq("reference_type", "goods_receipt").Count(client.Context()); err != nil || count != receiptMovementCount {
+		t.Fatalf("failed multi-item receipt changed goods-receipt movements to %d from %d (error: %v), want no change", count, receiptMovementCount, err)
+	}
+	if exists, err := db.Table("inventories").WhereEq("product_id", rollbackProduct.ID).WhereEq("outlet_id", outlet.ID).Exists(client.Context()); err != nil || exists {
+		t.Fatalf("failed multi-item receipt left destination inventory (exists=%t, error: %v), want none", exists, err)
+	}
 }
