@@ -61,18 +61,44 @@ func TestStockTransferMovesInventoryAndWritesBothLedgerEntries(t *testing.T) {
 	if err := model.Create(client.Context(), &sourceBatch); err != nil {
 		t.Fatal(err)
 	}
+	secondProduct := models.Product{BusinessID: business.ID, Name: "Gula", SKU: "GULA-01", CostPrice: 1200, SellingPrice: 1500, StockTracked: true, IsActive: true}
+	if err := model.Create(client.Context(), &secondProduct); err != nil {
+		t.Fatal(err)
+	}
+	secondStock := models.Inventory{ProductID: secondProduct.ID, OutletID: source.ID, Quantity: numeric.FromInt(5), AverageUnitCost: numeric.FromInt(1200)}
+	if err := model.Create(client.Context(), &secondStock); err != nil {
+		t.Fatal(err)
+	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.PostJSON("/inventory/transfers", map[string]any{
 		"destination_outlet_id": destination.ID,
-		"reason":                "Percobaan transfer melebihi stok",
-		"items":                 []map[string]any{{"product_id": product.ID, "quantity": "6"}},
+		"reason":                "Rollback seluruh item jika satu produk kekurangan stok",
+		"items": []map[string]any{
+			{"product_id": product.ID, "quantity": "2"},
+			{"product_id": secondProduct.ID, "quantity": "6"},
+		},
 	}).AssertStatus(422)
 	transferCount, err := db.Table("stock_transfers").Count(client.Context())
 	if err != nil || transferCount != 0 {
 		t.Fatalf("recorded %d transfer rows after insufficient-stock request (error: %v), want 0", transferCount, err)
 	}
-	if exists, err := db.Table("inventories").WhereEq("product_id", product.ID).WhereEq("outlet_id", destination.ID).Exists(client.Context()); err != nil || exists {
-		t.Fatalf("created destination inventory after rejected transfer (exists=%t, error=%v)", exists, err)
+	for _, productID := range []int64{product.ID, secondProduct.ID} {
+		if exists, err := db.Table("inventories").WhereEq("product_id", productID).WhereEq("outlet_id", destination.ID).Exists(client.Context()); err != nil || exists {
+			t.Fatalf("created destination inventory for product %d after rejected transfer (exists=%t, error=%v)", productID, exists, err)
+		}
+	}
+	for _, stock := range []models.Inventory{sourceStock, secondStock} {
+		updated, err := db.Table("inventories").WhereEq("product_id", stock.ProductID).WhereEq("outlet_id", source.ID).First[models.Inventory](client.Context())
+		if err != nil || !updated.Quantity.Equal(numeric.FromInt(5)) {
+			t.Fatalf("source stock for product %d is %s after rollback (error: %v), want 5", stock.ProductID, updated.Quantity.String(), err)
+		}
+	}
+	updatedBatch, err := model.Find[models.InventoryBatch](client.Context(), sourceBatch.ID)
+	if err != nil || !updatedBatch.Quantity.Equal(numeric.FromInt(5)) {
+		t.Fatalf("source batch is %s after rollback (error: %v), want 5", updatedBatch.Quantity.String(), err)
+	}
+	if movementCount, err := db.Table("inventory_movements").Count(client.Context()); err != nil || movementCount != 0 {
+		t.Fatalf("recorded %d inventory movements after failed multi-item transfer (error: %v), want 0", movementCount, err)
 	}
 	client.PostJSON("/inventory/transfers", map[string]any{
 		"destination_outlet_id": destination.ID,
