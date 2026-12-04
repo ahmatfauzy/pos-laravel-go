@@ -15,6 +15,7 @@ The checklist tracks the requested production POS scope. A checked item means th
 ## Phase 2 — Master data
 
 - [x] Product CRUD, archive/reactivation, viewable price history, CSV import/export, and active-outlet stock editing through the inventory ledger.
+- [x] Product image upload uses the Laravel S3-compatible disk configured for Cloudflare R2, content-based image validation, and a 5 MB limit; replacement removes the old object and R2 public URLs appear in product management and POS. Upload and replacement have a feature test.
 - [x] Brand/unit management, product associations, reactivation, and printable Code 39 barcode/price labels in 58 mm and 80 mm layouts.
 - [x] Category create, update, and archive flows.
 - [x] Supplier CRUD and purchase history foundation.

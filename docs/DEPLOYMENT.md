@@ -99,6 +99,14 @@ drivers or storage.
 - No payment gateway or mail credentials are included in the repository.
   Configure provider credentials through the deployment environment only when
   an integration is implemented and verified.
+- Product images use the Laravel for Go `product-images` S3-compatible disk.
+  Configure `R2_BUCKET`, `R2_ENDPOINT` (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`),
+  `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_REGION=auto`, and `R2_URL`.
+  `R2_URL` must be the public custom domain attached to the bucket (recommended)
+  or an enabled `r2.dev` public URL, because product thumbnails are delivered
+  directly to browsers. Create an R2 S3 API token scoped to that bucket with
+  object read/write access. The code stores object keys only; credentials and
+  bucket URLs stay in the deployment environment.
 
 ## Database backup and restore
 
@@ -125,8 +133,8 @@ pg_restore --clean --if-exists --no-owner --dbname=pos_restore_check /secure/bac
 For an actual recovery, stop application writers, restore into the intended
 database, verify the data, then resume services. Do not run `migrate:fresh` on a
 production database. Keep a retention policy and document who can access
-backups. If product images or other uploads are added to local storage, back up
-the corresponding storage directory alongside the database.
+backups. Product images live in R2, so PostgreSQL backups do not contain them;
+include the R2 bucket in the business's object retention and recovery plan.
 
 ## Deployment checks
 

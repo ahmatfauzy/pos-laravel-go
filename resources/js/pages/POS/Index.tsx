@@ -10,6 +10,7 @@ type Product = {
     name: string;
     sku: string;
     barcode: string | null;
+    image_url: string | null;
     category_id: number | null;
     parent_product_id: number | null;
     variant_label: string | null;
@@ -567,6 +568,13 @@ export default function POSIndex() {
                                     onClick={() => add(product)}
                                     className="min-h-32 rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] p-4 text-left transition hover:border-[var(--pos-border)] hover:bg-[var(--pos-page)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)] disabled:cursor-not-allowed disabled:opacity-55"
                                 >
+                                    {product.image_url && (
+                                        <img
+                                            src={product.image_url}
+                                            alt=""
+                                            className="mb-2 h-20 w-full rounded-md object-cover"
+                                        />
+                                    )}
                                     <span className="line-clamp-2 block min-h-10 font-semibold leading-5">
                                         {product.name}
                                     </span>

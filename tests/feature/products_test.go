@@ -8,15 +8,17 @@ import (
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
+	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+	"go.laravel.com/webtest"
 
 	"app/models"
 	"app/tests"
 )
 
 func TestOwnerImportsProductsFromCSVWithPriceHistory(t *testing.T) {
-	client := tests.New(t)
+	client := tests.New(t, laraveltest.FakeDisk("product-images"))
 	password, err := hash.Make(client.Context(), "correct-horse-battery")
 	if err != nil {
 		t.Fatal(err)
@@ -44,6 +46,28 @@ func TestOwnerImportsProductsFromCSVWithPriceHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	client.Upload("/products", url.Values{
+		"name": {"Produk Foto"}, "sku": {"FOTO-01"}, "cost_price": {"1000"}, "selling_price": {"1500"},
+		"minimum_stock": {"0"}, "stock_quantity": {"0"}, "stock_tracked": {"true"}, "tracks_expiry": {"false"}, "is_active": {"true"},
+	}, webtest.FakeImage("image", "produk.png", 32, 32)).AssertRedirect("/products")
+	imageProduct, err := model.Query[models.Product]().WhereEq("business_id", business.ID).WhereEq("sku", "FOTO-01").First(client.Context())
+	if err != nil || imageProduct.ImagePath == nil {
+		t.Fatalf("uploaded product image was not saved: product=%+v err=%v", imageProduct, err)
+	}
+	client.Disk("product-images").AssertExists(*imageProduct.ImagePath)
+	client.Get("/products").AssertInertia("Products/Index")
+	client.Get("/pos").AssertInertia("POS/Index")
+	oldImagePath := *imageProduct.ImagePath
+	client.Upload("/products/"+strconv.FormatInt(imageProduct.ID, 10), url.Values{
+		"_method": {"PUT"}, "name": {imageProduct.Name}, "sku": {imageProduct.SKU}, "cost_price": {"1000"}, "selling_price": {"1500"},
+		"minimum_stock": {"0"}, "stock_quantity": {"0"}, "stock_tracked": {"true"}, "tracks_expiry": {"false"}, "is_active": {"true"},
+	}, webtest.FakeImage("image", "produk-baru.png", 32, 32)).AssertRedirect("/products")
+	imageProduct, err = model.Find[models.Product](client.Context(), imageProduct.ID)
+	if err != nil || imageProduct.ImagePath == nil || *imageProduct.ImagePath == oldImagePath {
+		t.Fatalf("product image was not replaced: product=%+v err=%v", imageProduct, err)
+	}
+	client.Disk("product-images").AssertMissing(oldImagePath)
+	client.Disk("product-images").AssertExists(*imageProduct.ImagePath)
 	client.PostJSON("/brands", map[string]any{"name": "Kopi Nusantara", "is_active": true}).AssertRedirect("/catalog/attributes")
 	client.PostJSON("/units", map[string]any{"name": "Pieces", "abbreviation": "pcs", "is_active": true}).AssertRedirect("/catalog/attributes")
 	brand, err := db.Table("brands").WhereEq("business_id", business.ID).First[models.Brand](client.Context())

@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -29,6 +30,7 @@ type CatalogProduct struct {
 	Name            string          `json:"name"`
 	SKU             string          `json:"sku"`
 	Barcode         *string         `json:"barcode"`
+	ImageURL        *string         `json:"image_url"`
 	CategoryID      *int64          `json:"category_id"`
 	ParentProductID *int64          `json:"parent_product_id"`
 	VariantLabel    *string         `json:"variant_label"`
@@ -180,8 +182,16 @@ func Show(r *web.Request) *web.Response {
 	}
 	catalog := make([]CatalogProduct, 0, len(pageItems))
 	for _, product := range pageItems {
+		var imageURL *string
+		if product.ImagePath != nil {
+			url, err := storage.Use("product-images").URL(r, *product.ImagePath)
+			if err != nil {
+				return web.Fail(err)
+			}
+			imageURL = &url
+		}
 		catalog = append(catalog, CatalogProduct{
-			ID: product.ID, Name: product.Name, SKU: product.SKU, Barcode: product.Barcode,
+			ID: product.ID, Name: product.Name, SKU: product.SKU, Barcode: product.Barcode, ImageURL: imageURL,
 			CategoryID: product.CategoryID, ParentProductID: product.ParentProductID, VariantLabel: product.VariantLabel, SellingPrice: product.SellingPrice,
 			MinimumStock: product.MinimumStock, StockTracked: product.StockTracked, IsActive: product.IsActive, Quantity: stock[product.ID],
 		})

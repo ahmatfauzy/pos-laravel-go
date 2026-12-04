@@ -23,6 +23,19 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
+		Configure: func(cfg *config.Config, env *config.Env) {
+			cfg.Filesystems.Disks["product-images"] = config.S3Disk{
+				Bucket:    env.String("R2_BUCKET", ""),
+				Endpoint:  env.String("R2_ENDPOINT", ""),
+				Region:    env.String("R2_REGION", "auto"),
+				PathStyle: true,
+				URL:       env.String("R2_URL", ""),
+				Credentials: config.AWSCredentials{
+					AccessKeyID:     env.String("R2_ACCESS_KEY_ID", ""),
+					SecretAccessKey: env.String("R2_SECRET_ACCESS_KEY", ""),
+				},
+			}
+		},
 		Users: []laravel.UserProvider{laravel.Users[models.User](models.Users{})},
 		Routes: laravel.Routes{
 			Web:      routes.Web,

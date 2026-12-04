@@ -25,4 +25,5 @@ var All = []db.Migration{
 	{Name: "2026_12_04_190000_add_active_status_to_catalog_attributes", Run: addActiveStatusToCatalogAttributes},
 	{Name: "2026_12_04_200000_add_expiry_batch_tracking", Run: addExpiryBatchTracking},
 	{Name: "2026_12_04_210000_add_promotion_rules", Run: addPromotionRules},
+	{Name: "2026_12_05_100000_add_image_path_to_products", Run: addImagePathToProducts},
 }

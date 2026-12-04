@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/numeric"
+	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -24,6 +25,7 @@ type ProductForm struct {
 	Name            string          `json:"name"`
 	SKU             string          `json:"sku"`
 	Barcode         *string         `json:"barcode"`
+	Image           *web.Upload     `json:"image"`
 	CategoryID      *int64          `json:"category_id"`
 	BrandID         *int64          `json:"brand_id"`
 	UnitID          *int64          `json:"unit_id"`
@@ -42,6 +44,7 @@ func (f *ProductForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(255)),
 		rule.Field(&f.SKU, rule.Required, rule.Max(80)),
+		rule.Field(&f.Image, rule.Image, rule.Max(5120)),
 		rule.Field(&f.CostPrice, rule.Min(0)),
 		rule.Field(&f.SellingPrice, rule.Min(0)),
 		rule.Field(&f.MinimumStock, rule.Numeric, rule.Min(0)),
@@ -65,6 +68,25 @@ type PriceHistoryRow struct {
 type ParentOption struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
+}
+
+type ProductListItem struct {
+	ID              int64           `json:"id"`
+	Name            string          `json:"name"`
+	SKU             string          `json:"sku"`
+	Barcode         *string         `json:"barcode"`
+	ImageURL        *string         `json:"image_url"`
+	CategoryID      *int64          `json:"category_id"`
+	BrandID         *int64          `json:"brand_id"`
+	UnitID          *int64          `json:"unit_id"`
+	ParentProductID *int64          `json:"parent_product_id"`
+	VariantLabel    *string         `json:"variant_label"`
+	CostPrice       int64           `json:"cost_price"`
+	SellingPrice    int64           `json:"selling_price"`
+	MinimumStock    numeric.Decimal `json:"minimum_stock"`
+	StockTracked    bool            `json:"stock_tracked"`
+	TracksExpiry    bool            `json:"tracks_expiry"`
+	IsActive        bool            `json:"is_active"`
 }
 
 type ImportForm struct {
@@ -114,6 +136,24 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	productRows := make([]ProductListItem, 0, len(page.Items()))
+	for _, product := range page.Items() {
+		var imageURL *string
+		if product.ImagePath != nil {
+			url, err := storage.Use("product-images").URL(r, *product.ImagePath)
+			if err != nil {
+				return web.Fail(err)
+			}
+			imageURL = &url
+		}
+		productRows = append(productRows, ProductListItem{
+			ID: product.ID, Name: product.Name, SKU: product.SKU, Barcode: product.Barcode, ImageURL: imageURL,
+			CategoryID: product.CategoryID, BrandID: product.BrandID, UnitID: product.UnitID,
+			ParentProductID: product.ParentProductID, VariantLabel: product.VariantLabel, CostPrice: product.CostPrice,
+			SellingPrice: product.SellingPrice, MinimumStock: product.MinimumStock, StockTracked: product.StockTracked,
+			TracksExpiry: product.TracksExpiry, IsActive: product.IsActive,
+		})
+	}
 	categories, err := db.Table("categories").WhereEq("business_id", outlet.BusinessID).WhereEq("is_active", true).OrderBy("name").Get[models.Category](r)
 	if err != nil {
 		return web.Fail(err)
@@ -141,7 +181,7 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Products/Index", inertia.Props{
-		"products":       page,
+		"products":       map[string]any{"data": productRows, "links": page.Links(), "total": page.Total()},
 		"categories":     categories,
 		"brands":         brands,
 		"units":          units,
@@ -426,6 +466,13 @@ func Store(r *web.Request) *web.Response {
 		Barcode: form.Barcode, CostPrice: form.CostPrice, SellingPrice: form.SellingPrice,
 		MinimumStock: form.MinimumStock, StockTracked: form.StockTracked, TracksExpiry: form.TracksExpiry, IsActive: form.IsActive,
 	}
+	if form.Image != nil {
+		path, err := form.Image.Store(r, storage.Use("product-images"), "products")
+		if err != nil {
+			return web.Fail(err)
+		}
+		product.ImagePath = &path
+	}
 	if err := db.Transaction(r, func(ctx context.Context) error {
 		if err := model.Create(ctx, &product); err != nil {
 			return err
@@ -440,6 +487,9 @@ func Store(r *web.Request) *web.Response {
 		}
 		return setOutletStock(ctx, &product, outlet.ID, user.ID, form.StockQuantity, "Stok awal produk")
 	}); err != nil {
+		if product.ImagePath != nil {
+			_ = storage.Use("product-images").Delete(r, *product.ImagePath)
+		}
 		return web.Fail(err)
 	}
 	return web.Redirect("/products")
@@ -495,8 +545,17 @@ func Update(r *web.Request) *web.Response {
 		barcode := strings.TrimSpace(*form.Barcode)
 		form.Barcode = &barcode
 	}
+	var newImagePath *string
+	if form.Image != nil {
+		path, err := form.Image.Store(r, storage.Use("product-images"), "products")
+		if err != nil {
+			return web.Fail(err)
+		}
+		newImagePath = &path
+	}
 	var oldName string
 	var oldPrice, oldCost int64
+	var oldImagePath *string
 	if err := db.Transaction(r, func(ctx context.Context) error {
 		lockedProduct, err := model.Query[models.Product]().WhereEq("business_id", outlet.BusinessID).LockForUpdate().Find(ctx, product.ID)
 		if err != nil {
@@ -505,6 +564,7 @@ func Update(r *web.Request) *web.Response {
 		if err := validateExpiryTrackingChange(ctx, lockedProduct, form.TracksExpiry); err != nil {
 			return err
 		}
+		oldImagePath = lockedProduct.ImagePath
 		if form.TracksExpiry {
 			stock, err := db.Table("inventories").WhereEq("product_id", lockedProduct.ID).WhereEq("outlet_id", outlet.ID).LockForUpdate().First[models.Inventory](ctx)
 			if err != nil && !db.IsNotFound(err) {
@@ -519,6 +579,9 @@ func Update(r *web.Request) *web.Response {
 		lockedProduct.ParentProductID, lockedProduct.VariantLabel = form.ParentProductID, optionalString(form.VariantLabel)
 		lockedProduct.CategoryID, lockedProduct.BrandID, lockedProduct.UnitID = form.CategoryID, form.BrandID, form.UnitID
 		lockedProduct.CostPrice, lockedProduct.SellingPrice = form.CostPrice, form.SellingPrice
+		if newImagePath != nil {
+			lockedProduct.ImagePath = newImagePath
+		}
 		lockedProduct.MinimumStock, lockedProduct.StockTracked, lockedProduct.TracksExpiry, lockedProduct.IsActive = form.MinimumStock, form.StockTracked, form.TracksExpiry, form.IsActive
 		if err := model.Save(ctx, &lockedProduct); err != nil {
 			return err
@@ -549,10 +612,16 @@ func Update(r *web.Request) *web.Response {
 		}
 		return setOutletStock(ctx, &lockedProduct, outlet.ID, user.ID, form.StockQuantity, "Penyesuaian stok dari halaman produk")
 	}); err != nil {
+		if newImagePath != nil {
+			_ = storage.Use("product-images").Delete(r, *newImagePath)
+		}
 		if domain, ok := err.(productUpdateError); ok {
 			return web.Invalid(domain.field, domain.message)
 		}
 		return web.Fail(err)
+	}
+	if newImagePath != nil && oldImagePath != nil {
+		_ = storage.Use("product-images").Delete(r, *oldImagePath)
 	}
 	return web.Redirect("/products")
 }

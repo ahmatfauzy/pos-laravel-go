@@ -46,6 +46,7 @@ type Product struct {
 	Name            string          `json:"name"`
 	SKU             string          `json:"sku"`
 	Barcode         *string         `json:"barcode"`
+	ImagePath       *string         `json:"image_path"`
 	Description     *string         `json:"description"`
 	CostPrice       int64           `json:"cost_price" db:",default"`
 	SellingPrice    int64           `json:"selling_price" db:",default"`

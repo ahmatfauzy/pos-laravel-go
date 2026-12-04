@@ -10,6 +10,7 @@ type Product = {
     name: string;
     sku: string;
     barcode: string | null;
+    image_url: string | null;
     category_id: number | null;
     brand_id: number | null;
     unit_id: number | null;
@@ -53,6 +54,7 @@ type FormData = {
     stock_tracked: boolean;
     tracks_expiry: boolean;
     is_active: boolean;
+    image: File | null;
 };
 
 const money = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
@@ -72,6 +74,7 @@ const emptyForm: FormData = {
     stock_tracked: true,
     tracks_expiry: false,
     is_active: true,
+    image: null,
 };
 
 export default function ProductsIndex() {
@@ -100,13 +103,22 @@ export default function ProductsIndex() {
             barcode: form.data.barcode || null,
         };
         if (editing) {
-            router.put(`/products/${editing}`, payload, {
-                onSuccess: () => {
-                    closeSheet();
+            router.put(
+                `/products/${editing}`,
+                { ...payload, image: form.data.image },
+                {
+                    forceFormData: true,
+                    onSuccess: () => {
+                        closeSheet();
+                    },
                 },
-            });
+            );
         } else {
-            router.post('/products', payload, { onSuccess: closeSheet });
+            router.post(
+                '/products',
+                { ...payload, image: form.data.image },
+                { forceFormData: true, onSuccess: closeSheet },
+            );
         }
     }
 
@@ -116,6 +128,7 @@ export default function ProductsIndex() {
             name: product.name,
             sku: product.sku,
             barcode: product.barcode ?? '',
+            image: null,
             category_id: product.category_id ? String(product.category_id) : '',
             brand_id: product.brand_id ? String(product.brand_id) : '',
             unit_id: product.unit_id ? String(product.unit_id) : '',
@@ -250,6 +263,26 @@ export default function ProductsIndex() {
                     description="Harga dicatat dalam rupiah. Perubahan harga tersimpan dalam histori."
                 >
                     <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
+                        <Field
+                            label="Foto produk (opsional, maks. 5 MB)"
+                            error={errors.image?.[0] || form.errors.image}
+                        >
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/gif,image/bmp,image/webp"
+                                className="pos-input file:mr-3 file:rounded-md file:border-0 file:bg-[var(--pos-raised)] file:px-3 file:py-1.5"
+                                onChange={(event) => form.setData('image', event.target.files?.[0] ?? null)}
+                            />
+                            {editing && products.data.find((product) => product.id === editing)?.image_url && (
+                                <img
+                                    src={
+                                        products.data.find((product) => product.id === editing)?.image_url ?? undefined
+                                    }
+                                    alt="Foto produk saat ini"
+                                    className="mt-2 h-16 w-16 rounded-lg border border-[var(--pos-border)] object-cover"
+                                />
+                            )}
+                        </Field>
                         <Field label="Nama produk" error={errors.name?.[0] || form.errors.name}>
                             <input
                                 className="pos-input"
@@ -495,7 +528,16 @@ export default function ProductsIndex() {
                             {products.data.map((product) => (
                                 <tr key={product.id} className="hover:bg-[var(--pos-page)]">
                                     <td className="px-5 py-4">
-                                        <p className="font-semibold">{product.name}</p>
+                                        <div className="flex items-center gap-3">
+                                            {product.image_url && (
+                                                <img
+                                                    src={product.image_url}
+                                                    alt=""
+                                                    className="h-10 w-10 rounded-md object-cover"
+                                                />
+                                            )}
+                                            <p className="font-semibold">{product.name}</p>
+                                        </div>
                                         {product.variant_label && (
                                             <p className="mt-0.5 text-xs text-[var(--pos-secondary)]">
                                                 Varian · {product.variant_label}
