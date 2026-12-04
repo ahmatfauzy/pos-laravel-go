@@ -33,6 +33,10 @@ func TestConcurrentStockTransfersCannotMoveTheSameLastUnitTwice(t *testing.T) {
 	if err := model.Create(first.Context(), &user); err != nil {
 		t.Fatal(err)
 	}
+	otherUser := models.User{Name: "Owner Kedua", Email: "concurrent-transfer-second@example.com", Password: password, IsActive: true}
+	if err := model.Create(first.Context(), &otherUser); err != nil {
+		t.Fatal(err)
+	}
 	role, err := model.Query[models.Role]().WhereEq("slug", "owner").First(first.Context())
 	if err != nil {
 		t.Fatal(err)
@@ -54,6 +58,9 @@ func TestConcurrentStockTransfersCannotMoveTheSameLastUnitTwice(t *testing.T) {
 	if err := model.Create(first.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID}); err != nil {
 		t.Fatal(err)
 	}
+	if err := model.Create(first.Context(), &models.UserRole{UserID: otherUser.ID, RoleID: role.ID}); err != nil {
+		t.Fatal(err)
+	}
 	product := models.Product{BusinessID: business.ID, Name: "Kopi", SKU: "KOPI-XFER", CostPrice: 900, StockTracked: true, IsActive: true}
 	if err := model.Create(first.Context(), &product); err != nil {
 		t.Fatal(err)
@@ -62,8 +69,12 @@ func TestConcurrentStockTransfersCannotMoveTheSameLastUnitTwice(t *testing.T) {
 	if err := model.Create(first.Context(), &sourceStock); err != nil {
 		t.Fatal(err)
 	}
-	for _, client := range []*laraveltest.Client{first, second} {
-		client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	for i, client := range []*laraveltest.Client{first, second} {
+		email := user.Email
+		if i == 1 {
+			email = otherUser.Email
+		}
+		client.From("/login").Post("/login", url.Values{"email": {email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	}
 
 	request := map[string]any{
