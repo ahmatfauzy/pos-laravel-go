@@ -165,7 +165,7 @@ export default function SettingsIndex() {
                 </dl>
             </section>
 
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
                 <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--pos-border)] px-5 py-4">
                     <div>
                         <h3 className="font-semibold">Metode pembayaran</h3>

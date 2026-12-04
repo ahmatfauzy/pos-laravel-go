@@ -136,8 +136,65 @@ export default function OutletsIndex() {
                     </form>
                 </SideSheet>
             )}
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="overflow-x-auto">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {outlets.map((outlet) => (
+                        <article key={outlet.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className="font-mono text-xs text-[var(--pos-muted)]">{outlet.code}</p>
+                                    <h3 className="mt-1 break-words font-semibold">{outlet.name}</h3>
+                                    {outlet.id === activeOutletID && (
+                                        <p className="mt-0.5 text-xs text-[var(--pos-secondary)]">Outlet aktif</p>
+                                    )}
+                                </div>
+                                <span
+                                    className={`shrink-0 text-xs font-semibold ${outlet.is_active ? 'text-green-800' : 'text-[var(--pos-muted)]'}`}
+                                >
+                                    {outlet.is_active ? 'Aktif' : 'Nonaktif'}
+                                </span>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Alamat</dt>
+                                    <dd className="mt-0.5 break-words">{outlet.address || 'Belum diisi'}</dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Telepon</dt>
+                                    <dd className="mt-0.5 break-words">{outlet.phone || '—'}</dd>
+                                </div>
+                            </dl>
+                            {(canManage || (outlet.is_active && outlet.id !== activeOutletID)) && (
+                                <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--pos-border)] pt-3">
+                                    {canManage && (
+                                        <button
+                                            type="button"
+                                            onClick={() => edit(outlet)}
+                                            className="pos-button min-h-11"
+                                        >
+                                            {outlet.is_active ? 'Ubah' : 'Ubah / aktifkan'}
+                                        </button>
+                                    )}
+                                    {outlet.is_active && outlet.id !== activeOutletID && (
+                                        <button
+                                            type="button"
+                                            onClick={() => router.post('/outlet', { outlet_id: outlet.id })}
+                                            className="pos-button-secondary min-h-11"
+                                        >
+                                            Pilih outlet
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </article>
+                    ))}
+                    {outlets.length === 0 && (
+                        <p className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
+                            Belum ada outlet.
+                        </p>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[680px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>

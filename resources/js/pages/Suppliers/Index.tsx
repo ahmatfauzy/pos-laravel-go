@@ -175,8 +175,74 @@ export default function SuppliersIndex() {
                     </form>
                 </SideSheet>
             )}
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="overflow-x-auto">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {suppliers.data.map((supplier) => (
+                        <article key={supplier.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h3 className="break-words font-semibold">{supplier.name}</h3>
+                                    <p className="mt-1 break-words text-sm text-[var(--pos-secondary)]">
+                                        {supplier.address || 'Alamat belum dicatat'}
+                                    </p>
+                                </div>
+                                <span
+                                    className={`shrink-0 text-xs font-semibold ${supplier.is_active ? 'text-green-800' : 'text-[var(--pos-muted)]'}`}
+                                >
+                                    {supplier.is_active ? 'Aktif' : 'Nonaktif'}
+                                </span>
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Kontak</dt>
+                                    <dd className="mt-0.5 break-words">{supplier.contact_name || '—'}</dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Telepon / email</dt>
+                                    <dd className="mt-0.5 break-all">
+                                        {supplier.phone || supplier.email || 'Belum dicatat'}
+                                    </dd>
+                                </div>
+                                <div className="col-span-2">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Ketentuan pembayaran</dt>
+                                    <dd className="mt-0.5 break-words">{supplier.payment_terms || '—'}</dd>
+                                </div>
+                            </dl>
+                            {canManage && (
+                                <div className="mt-3 flex flex-wrap gap-2 border-t border-[var(--pos-border)] pt-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => edit(supplier)}
+                                        className="pos-button min-h-11"
+                                    >
+                                        {supplier.is_active ? 'Ubah' : 'Ubah / aktifkan'}
+                                    </button>
+                                    {supplier.is_active && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (window.confirm(`Nonaktifkan ${supplier.name}?`))
+                                                    router.delete(`/suppliers/${supplier.id}`);
+                                            }}
+                                            className="min-h-11 rounded-lg px-3 font-semibold text-red-800 hover:bg-red-50"
+                                        >
+                                            Nonaktifkan
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </article>
+                    ))}
+                    {suppliers.data.length === 0 && (
+                        <div className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-10 text-center">
+                            <p className="font-semibold">Belum ada supplier</p>
+                            <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                Tambahkan kontak supplier sebelum membuat purchase order.
+                            </p>
+                        </div>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[680px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>

@@ -511,7 +511,7 @@ export default function ProductsIndex() {
                 </SideSheet>
             )}
 
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
                 <div className="grid gap-3 p-3 sm:hidden">
                     {products.data.map((product) => (
                         <article key={product.id} className="rounded-lg border border-[var(--pos-border)] p-4">
@@ -596,7 +596,7 @@ export default function ProductsIndex() {
                         </article>
                     ))}
                     {products.data.length === 0 && (
-                        <div className="px-3 py-10 text-center">
+                        <div className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-10 text-center">
                             <p className="font-semibold">Belum ada produk</p>
                             <p className="mt-1 text-sm text-[var(--pos-secondary)]">
                                 Tambahkan produk pertama untuk mulai menyiapkan katalog dan stok outlet.

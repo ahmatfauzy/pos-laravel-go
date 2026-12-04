@@ -107,7 +107,7 @@ export default function CashRegistersIndex() {
                     </form>
                 </SideSheet>
             )}
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
                 <div className="flex items-center justify-between border-b border-[var(--pos-border)] px-5 py-4">
                     <h3 className="font-semibold">Register outlet</h3>
                     <span className="text-sm tabular-nums text-[var(--pos-secondary)]">
@@ -115,49 +115,86 @@ export default function CashRegistersIndex() {
                     </span>
                 </div>
                 {registers.length > 0 ? (
-                    <div className="overflow-x-auto">
-                        <table className="w-full min-w-[560px] text-left text-sm">
-                            <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
-                                <tr>
-                                    <th className="px-5 py-3">Register</th>
-                                    <th className="px-4 py-3">Status</th>
-                                    <th className="px-4 py-3">Shift aktif</th>
-                                    {canManage && <th className="px-5 py-3 text-right">Aksi</th>}
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[var(--pos-border)]">
-                                {registers.map((register) => (
-                                    <tr key={register.id} className="hover:bg-[var(--pos-page)]">
-                                        <td className="px-5 py-4 font-semibold">{register.name}</td>
-                                        <td className="px-4 py-4">{register.is_active ? 'Aktif' : 'Nonaktif'}</td>
-                                        <td className="px-4 py-4">
-                                            {register.has_open_shift ? 'Sedang digunakan' : 'Tidak ada'}
-                                        </td>
-                                        {canManage && (
-                                            <td className="px-5 py-4 text-right">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setEditing(register);
-                                                        form.setData({
-                                                            name: register.name,
-                                                            is_active: register.is_active,
-                                                        });
-                                                        setSheetOpen(true);
-                                                    }}
-                                                    className="min-h-11 rounded px-3 font-semibold text-[var(--pos-primary)] hover:bg-[var(--pos-primary-soft)]"
-                                                >
-                                                    {register.is_active ? 'Ubah' : 'Ubah / aktifkan'}
-                                                </button>
-                                            </td>
-                                        )}
+                    <>
+                        <div className="grid gap-3 p-3 sm:hidden">
+                            {registers.map((register) => (
+                                <article key={register.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                                    <div className="flex items-start justify-between gap-3">
+                                        <h4 className="break-words font-semibold">{register.name}</h4>
+                                        <span
+                                            className={`shrink-0 text-xs font-semibold ${register.is_active ? 'text-green-800' : 'text-[var(--pos-muted)]'}`}
+                                        >
+                                            {register.is_active ? 'Aktif' : 'Nonaktif'}
+                                        </span>
+                                    </div>
+                                    <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                        Shift: {register.has_open_shift ? 'Sedang digunakan' : 'Tidak ada'}
+                                    </p>
+                                    {canManage && (
+                                        <div className="mt-3 border-t border-[var(--pos-border)] pt-3">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setEditing(register);
+                                                    form.setData({
+                                                        name: register.name,
+                                                        is_active: register.is_active,
+                                                    });
+                                                    setSheetOpen(true);
+                                                }}
+                                                className="pos-button min-h-11"
+                                            >
+                                                {register.is_active ? 'Ubah' : 'Ubah / aktifkan'}
+                                            </button>
+                                        </div>
+                                    )}
+                                </article>
+                            ))}
+                        </div>
+                        <div className="hidden overflow-x-auto sm:block">
+                            <table className="w-full min-w-[560px] text-left text-sm">
+                                <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
+                                    <tr>
+                                        <th className="px-5 py-3">Register</th>
+                                        <th className="px-4 py-3">Status</th>
+                                        <th className="px-4 py-3">Shift aktif</th>
+                                        {canManage && <th className="px-5 py-3 text-right">Aksi</th>}
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                                </thead>
+                                <tbody className="divide-y divide-[var(--pos-border)]">
+                                    {registers.map((register) => (
+                                        <tr key={register.id} className="hover:bg-[var(--pos-page)]">
+                                            <td className="px-5 py-4 font-semibold">{register.name}</td>
+                                            <td className="px-4 py-4">{register.is_active ? 'Aktif' : 'Nonaktif'}</td>
+                                            <td className="px-4 py-4">
+                                                {register.has_open_shift ? 'Sedang digunakan' : 'Tidak ada'}
+                                            </td>
+                                            {canManage && (
+                                                <td className="px-5 py-4 text-right">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setEditing(register);
+                                                            form.setData({
+                                                                name: register.name,
+                                                                is_active: register.is_active,
+                                                            });
+                                                            setSheetOpen(true);
+                                                        }}
+                                                        className="min-h-11 rounded px-3 font-semibold text-[var(--pos-primary)] hover:bg-[var(--pos-primary-soft)]"
+                                                    >
+                                                        {register.is_active ? 'Ubah' : 'Ubah / aktifkan'}
+                                                    </button>
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
                 ) : (
-                    <p className="px-5 py-10 text-sm text-[var(--pos-secondary)]">
+                    <p className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-5 py-10 text-sm text-[var(--pos-secondary)]">
                         Belum ada register. Shift pertama akan membuat “Kasir 1” otomatis.
                     </p>
                 )}

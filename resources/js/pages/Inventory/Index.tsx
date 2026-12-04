@@ -430,7 +430,7 @@ export default function InventoryIndex() {
                     </form>
                 </SideSheet>
             )}
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
                 <div className="border-b border-[var(--pos-border)] px-5 py-4">
                     <h3 className="font-semibold">Saldo per produk</h3>
                 </div>
@@ -468,7 +468,7 @@ export default function InventoryIndex() {
                         );
                     })}
                     {inventories.length === 0 && (
-                        <p className="px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
+                        <p className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
                             Belum ada saldo stok di outlet ini. Catat stok awal melalui penyesuaian masuk atau
                             penerimaan pembelian.
                         </p>
@@ -520,7 +520,7 @@ export default function InventoryIndex() {
                     </table>
                 </div>
             </section>
-            <section className="mt-6 overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <section className="mt-6 overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
                 <div className="border-b border-[var(--pos-border)] px-5 py-4">
                     <h3 className="font-semibold">Batch dan kedaluwarsa</h3>
                     <p className="mt-1 text-xs text-[var(--pos-secondary)]">
@@ -559,7 +559,7 @@ export default function InventoryIndex() {
                         );
                     })}
                     {batches.length === 0 && (
-                        <p className="px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
+                        <p className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
                             Belum ada batch aktif untuk produk yang melacak kedaluwarsa.
                         </p>
                     )}
@@ -610,7 +610,7 @@ export default function InventoryIndex() {
                     </table>
                 </div>
             </section>
-            <section className="mt-6 overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <section className="mt-6 overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
                 <div className="border-b border-[var(--pos-border)] px-5 py-4">
                     <h3 className="font-semibold">Ledger pergerakan terbaru</h3>
                 </div>
@@ -648,7 +648,7 @@ export default function InventoryIndex() {
                         </article>
                     ))}
                     {movements.length === 0 && (
-                        <p className="px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
+                        <p className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
                             Belum ada pergerakan stok.
                         </p>
                     )}

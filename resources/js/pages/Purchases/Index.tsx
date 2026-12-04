@@ -209,7 +209,7 @@ export default function PurchasesIndex() {
                     </form>
                 </SideSheet>
             )}
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
                 <div className="grid gap-3 p-3 sm:hidden">
                     {orders.data.map((order) => (
                         <article key={order.id} className="rounded-lg border border-[var(--pos-border)] p-4">
@@ -248,7 +248,7 @@ export default function PurchasesIndex() {
                         </article>
                     ))}
                     {orders.data.length === 0 && (
-                        <div className="px-3 py-10 text-center">
+                        <div className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-10 text-center">
                             <p className="font-semibold">Belum ada purchase order</p>
                             <p className="mt-1 text-sm text-[var(--pos-secondary)]">
                                 Pesanan yang dibuat akan tampil di sini.

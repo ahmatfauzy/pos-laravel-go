@@ -173,7 +173,7 @@ export default function CustomersIndex() {
                     </form>
                 </SideSheet>
             )}
-            <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <section className="overflow-hidden sm:rounded-xl sm:border sm:border-[var(--pos-border)] sm:bg-[var(--pos-surface)]">
                 <div className="grid gap-3 p-3 sm:hidden">
                     {customers.data.map((customer) => (
                         <article key={customer.id} className="rounded-lg border border-[var(--pos-border)] p-4">
@@ -265,7 +265,7 @@ export default function CustomersIndex() {
                         </article>
                     ))}
                     {customers.data.length === 0 && (
-                        <div className="px-3 py-10 text-center">
+                        <div className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-10 text-center">
                             <p className="font-semibold">Belum ada pelanggan</p>
                             <p className="mt-1 text-sm text-[var(--pos-secondary)]">
                                 Tambahkan pelanggan, atau lanjutkan transaksi sebagai pelanggan umum.
