@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -265,5 +266,67 @@ func TestConcurrentStockOutAndCheckoutCannotOversellTheLastUnit(t *testing.T) {
 	}
 	if updatedShift.ExpectedCash != wantCash {
 		t.Fatalf("expected cash after the race is %d, want %d", updatedShift.ExpectedCash, wantCash)
+	}
+
+	editProduct := models.Product{BusinessID: business.ID, Name: "Susu UHT", SKU: "SUSU-EDIT-RACE", SellingPrice: 2000, CostPrice: 1200, StockTracked: true, IsActive: true}
+	if err := model.Create(first.Context(), &editProduct); err != nil {
+		t.Fatal(err)
+	}
+	editStock := models.Inventory{ProductID: editProduct.ID, OutletID: outlet.ID, Quantity: numeric.FromInt(1), AverageUnitCost: numeric.FromInt(1200)}
+	if err := model.Create(first.Context(), &editStock); err != nil {
+		t.Fatal(err)
+	}
+	editPath := "/products/" + strconv.FormatInt(editProduct.ID, 10)
+	editRequest := map[string]any{
+		"name": editProduct.Name, "sku": editProduct.SKU, "cost_price": 1200, "selling_price": 2000,
+		"minimum_stock": "0", "stock_quantity": "0", "stock_tracked": true, "tracks_expiry": false, "is_active": true,
+	}
+	checkoutRequest := map[string]any{
+		"idempotency_key": "product-edit-checkout-race",
+		"items":           []map[string]any{{"product_id": editProduct.ID, "quantity": "1"}},
+		"payments":        []map[string]any{{"payment_method_id": cash.ID, "amount": 2000}},
+	}
+	start = make(chan struct{})
+	responses = make([]*webtest.Response, 2)
+	for i, client := range []*laraveltest.Client{first, second} {
+		requests.Add(1)
+		go func(i int, client *laraveltest.Client) {
+			defer requests.Done()
+			<-start
+			if i == 0 {
+				responses[i] = client.PutJSON(editPath, editRequest)
+				return
+			}
+			responses[i] = client.PostJSON("/pos/checkout", checkoutRequest)
+		}(i, client)
+	}
+	close(start)
+	requests.Wait()
+	for i, response := range responses {
+		if response.Status == 200 && len(response.Redirects) > 0 {
+			continue
+		}
+		if i == 1 && response.Status == 422 && strings.Contains(strings.ToLower(response.Body), "stok") {
+			continue
+		}
+		t.Fatalf("product-edit race request %d returned HTTP %d: %s", i, response.Status, response.Body)
+	}
+	updatedEditStock, err := model.Find[models.Inventory](first.Context(), editStock.ID)
+	if err != nil || !updatedEditStock.Quantity.IsZero() {
+		t.Fatalf("stock after product edit and checkout race is %s (error: %v), want 0", updatedEditStock.Quantity.String(), err)
+	}
+	editSales, err := db.Table("sales").WhereEq("cashier_id", user.ID).WhereEq("idempotency_key", "product-edit-checkout-race").Count(first.Context())
+	if err != nil || editSales > 1 {
+		t.Fatalf("recorded %d sales after product-edit race (error: %v), want at most 1", editSales, err)
+	}
+	editMovements, err := db.Table("inventory_movements").WhereEq("product_id", editProduct.ID).Get[models.InventoryMovement](first.Context())
+	if err != nil || len(editMovements) != 1 {
+		t.Fatalf("recorded %d inventory movements after product-edit race (error: %v), want exactly 1", len(editMovements), err)
+	}
+	if editSales == 1 && editMovements[0].Kind != "sale" {
+		t.Fatalf("movement kind is %q with a completed sale, want sale", editMovements[0].Kind)
+	}
+	if editSales == 0 && editMovements[0].Kind != "product_stock_set" {
+		t.Fatalf("movement kind is %q without a sale, want product_stock_set", editMovements[0].Kind)
 	}
 }
