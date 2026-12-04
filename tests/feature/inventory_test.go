@@ -64,6 +64,18 @@ func TestStockTransferMovesInventoryAndWritesBothLedgerEntries(t *testing.T) {
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.PostJSON("/inventory/transfers", map[string]any{
 		"destination_outlet_id": destination.ID,
+		"reason":                "Percobaan transfer melebihi stok",
+		"items":                 []map[string]any{{"product_id": product.ID, "quantity": "6"}},
+	}).AssertStatus(422)
+	transferCount, err := db.Table("stock_transfers").Count(client.Context())
+	if err != nil || transferCount != 0 {
+		t.Fatalf("recorded %d transfer rows after insufficient-stock request (error: %v), want 0", transferCount, err)
+	}
+	if exists, err := db.Table("inventories").WhereEq("product_id", product.ID).WhereEq("outlet_id", destination.ID).Exists(client.Context()); err != nil || exists {
+		t.Fatalf("created destination inventory after rejected transfer (exists=%t, error=%v)", exists, err)
+	}
+	client.PostJSON("/inventory/transfers", map[string]any{
+		"destination_outlet_id": destination.ID,
 		"reason":                "Pindah stok ke outlet",
 		"items":                 []map[string]any{{"product_id": product.ID, "quantity": "2"}},
 	}).AssertRedirect("/inventory")
