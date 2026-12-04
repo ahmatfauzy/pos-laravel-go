@@ -78,6 +78,20 @@ func TestPurchaseOrderOnlyAddsStockWhenGoodsAreReceived(t *testing.T) {
 		t.Fatalf("created %d inventory rows before goods receipt", stockRows)
 	}
 	client.PostJSON(orderPath+"/receive", map[string]any{
+		"items": []map[string]any{{"purchase_order_item_id": items[0].ID, "quantity_received": "6", "batch_number": "LOT-TOO-LARGE", "expires_on": "2099-04-01"}},
+	}).AssertStatus(422)
+	receiptRows, err := db.Table("goods_receipts").WhereEq("purchase_order_id", order.ID).Count(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stockRows, err = db.Table("inventories").WhereEq("product_id", product.ID).Count(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if receiptRows != 0 || stockRows != 0 {
+		t.Fatalf("rejected over-receipt left %d receipt rows and %d inventory rows", receiptRows, stockRows)
+	}
+	client.PostJSON(orderPath+"/receive", map[string]any{
 		"items": []map[string]any{{"purchase_order_item_id": items[0].ID, "quantity_received": "3", "batch_number": "LOT-A", "expires_on": "2099-04-01"}},
 	}).AssertRedirect(orderPath)
 	stock, err := db.Table("inventories").WhereEq("product_id", product.ID).WhereEq("outlet_id", outlet.ID).First[models.Inventory](client.Context())
@@ -100,6 +114,18 @@ func TestPurchaseOrderOnlyAddsStockWhenGoodsAreReceived(t *testing.T) {
 	}
 	if order.ReceivingStatus != "received" || order.PaymentStatus != "partial" || order.PaidTotal != 1200 {
 		t.Fatalf("unexpected order state: receiving=%s payment=%s paid=%d", order.ReceivingStatus, order.PaymentStatus, order.PaidTotal)
+	}
+	client.PostJSON(orderPath+"/payments", map[string]any{"amount": 3301}).AssertStatus(422)
+	order, err = model.Find[models.PurchaseOrder](client.Context(), order.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paymentRows, err := db.Table("purchase_payments").WhereEq("purchase_order_id", order.ID).Count(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if order.PaidTotal != 1200 || paymentRows != 1 {
+		t.Fatalf("rejected overpayment changed paid total to %d and left %d payment rows", order.PaidTotal, paymentRows)
 	}
 	client.Get("/reports/purchases").AssertInertia("Reports/Purchases").
 		AssertProp("summary.orders", 1).
