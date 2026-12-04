@@ -80,13 +80,17 @@ func TestAuthorizedSaleVoidRestocksRefundsAndAuditsAtomically(t *testing.T) {
 	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.PostJSON("/outlet", map[string]any{"outlet_id": outlet.ID})
-	client.Get("/reports/sales").AssertInertia("Reports/Sales").
+	reportDate := now.In(time.FixedZone("Asia/Jakarta", 7*60*60)).Format("2006-01-02")
+	client.Get("/reports/sales?from=" + reportDate + "&to=" + reportDate).AssertInertia("Reports/Sales").
 		AssertProp("categorySales.0.name", "Tanpa kategori").
 		AssertProp("categorySales.0.total", 200).
 		AssertProp("paymentMix.0.name", "Tunai").
 		AssertProp("paymentMix.0.total", 200).
 		AssertProp("cashierSales.0.name", "Owner").
-		AssertProp("cashierSales.0.total", 200)
+		AssertProp("cashierSales.0.total", 200).
+		AssertProp("dailyTrend.0.transactions", 1).
+		AssertProp("dailyTrend.0.gross_sales", 200).
+		AssertProp("dailyTrend.0.net_sales", 200)
 	endpoint := "/sales/" + strconv.FormatInt(sale.ID, 10) + "/void"
 	payload := map[string]any{"reason": "Transaksi salah input", "payment_method_id": method.ID}
 	client.Get("/sales").AssertInertia("Sales/Index").AssertProp("canVoid", true)

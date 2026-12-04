@@ -43,6 +43,14 @@ type Breakdown struct {
 	Total int64           `json:"total"`
 }
 
+type SalesTrendRow struct {
+	Date         string `json:"date"`
+	Transactions int64  `json:"transactions"`
+	GrossSales   int64  `json:"gross_sales"`
+	Refunds      int64  `json:"refunds"`
+	NetSales     int64  `json:"net_sales"`
+}
+
 type InventoryFilters struct {
 	Q    string `json:"q"`
 	From string `json:"from"`
@@ -291,11 +299,45 @@ func Sales(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	dailyTrend, err := db.Select[SalesTrendRow](r, `
+		with days as (
+			select generate_series(?::date, ?::date, interval '1 day')::date as day
+		), sales_by_day as (
+			select date(s.sold_at::timestamptz at time zone 'Asia/Jakarta') as day,
+				count(*)::bigint as transactions, coalesce(sum(s.subtotal), 0) as gross_sales,
+				coalesce(sum(s.total), 0) as sales_total
+			from sales s
+			where s.business_id = ? and s.outlet_id = ? and s.status in ('completed', 'partially_returned', 'returned')
+			  and s.sold_at >= ? and s.sold_at < ?
+			group by 1
+		), refunds_by_day as (
+			select date(sr.returned_at::timestamptz at time zone 'Asia/Jakarta') as day,
+				coalesce(sum(sr.amount), 0) as refunds
+			from sale_returns sr
+			join sales s on s.id = sr.sale_id
+			where s.business_id = ? and s.outlet_id = ? and s.status in ('completed', 'partially_returned', 'returned')
+			  and sr.returned_at >= ? and sr.returned_at < ?
+			group by 1
+		)
+		select to_char(days.day, 'YYYY-MM-DD') as date,
+			coalesce(s.transactions, 0) as transactions, coalesce(s.gross_sales, 0) as gross_sales,
+			coalesce(r.refunds, 0) as refunds,
+			coalesce(s.sales_total, 0) - coalesce(r.refunds, 0) as net_sales
+		from days
+		left join sales_by_day s on s.day = days.day
+		left join refunds_by_day r on r.day = days.day
+		order by days.day`,
+		from.Format("2006-01-02"), to.Format("2006-01-02"), outlet.BusinessID, outlet.ID, from, end,
+		outlet.BusinessID, outlet.ID, from, end)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Reports/Sales", inertia.Props{
 		"summary": Summary{Transactions: transactions, GrossSales: gross, Discounts: discounts, Refunds: refunds,
 			NetSales: netSales, CostOfGoods: netCost, GrossProfit: grossProfit, ApprovedExpenses: approvedExpenses,
 			EstimatedOperatingProfit: grossProfit - approvedExpenses, AverageSale: average},
 		"topProducts": topProducts, "categorySales": categorySales, "paymentMix": paymentMix, "cashierSales": cashierSales,
+		"dailyTrend": dailyTrend,
 		"from": from.Format("2006-01-02"), "to": to.Format("2006-01-02"),
 	})
 }

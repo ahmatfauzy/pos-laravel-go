@@ -15,6 +15,7 @@ type Summary = {
     estimated_operating_profit: number;
     average_sale: number;
 };
+type DailyTrend = { date: string; transactions: number; gross_sales: number; refunds: number; net_sales: number };
 type TopProduct = { name: string; quantity: string; sales: number };
 type Breakdown = { name: string; count: string; total: number };
 type Props = {
@@ -23,13 +24,15 @@ type Props = {
     categorySales: Breakdown[];
     paymentMix: Breakdown[];
     cashierSales: Breakdown[];
+    dailyTrend: DailyTrend[];
     from: string;
     to: string;
 };
 const money = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
 
 export default function SalesReport() {
-    const { summary, topProducts, categorySales, paymentMix, cashierSales, from, to } = usePage<Props>().props;
+    const { summary, topProducts, categorySales, paymentMix, cashierSales, dailyTrend, from, to } =
+        usePage<Props>().props;
     const [start, setStart] = useState(from);
     const [end, setEnd] = useState(to);
 
@@ -52,6 +55,9 @@ export default function SalesReport() {
             ['Pengeluaran operasional disetujui (IDR)', summary.approved_expenses],
             ['Estimasi laba operasional tercatat (IDR)', summary.estimated_operating_profit],
             ['Rata-rata transaksi (IDR)', summary.average_sale],
+            [],
+            ['Tren penjualan harian', 'Transaksi', 'Penjualan kotor (IDR)', 'Retur (IDR)', 'Penjualan bersih (IDR)'],
+            ...dailyTrend.map((row) => [row.date, row.transactions, row.gross_sales, row.refunds, row.net_sales]),
             [],
             ['Produk terlaris', 'Unit terjual sebelum retur', 'Nilai item (IDR)'],
             ...topProducts.map((product) => [product.name, product.quantity, product.sales]),
@@ -153,6 +159,8 @@ export default function SalesReport() {
                     </p>
                 </section>
 
+                <DailyTrendSection rows={dailyTrend} />
+
                 <section className="mt-7 overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
                     <div className="border-b border-[var(--pos-border)] px-5 py-4">
                         <h3 className="font-semibold">Produk terlaris</h3>
@@ -215,6 +223,112 @@ export default function SalesReport() {
                 </div>
             </div>
         </AppLayout>
+    );
+}
+
+function DailyTrendSection({ rows }: { rows: DailyTrend[] }) {
+    const magnitude = Math.max(1, ...rows.map((row) => Math.abs(row.net_sales)));
+    const points = rows.map((row, index) => {
+        const x = rows.length <= 1 ? 480 : (index / (rows.length - 1)) * 960;
+        const y = 100 - (row.net_sales / magnitude) * 78;
+        return { ...row, x, y };
+    });
+
+    return (
+        <section className="mt-7 overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
+            <header className="border-b border-[var(--pos-border)] px-5 py-4">
+                <h3 className="font-semibold">Tren penjualan harian</h3>
+                <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                    Penjualan bersih dihitung dari total transaksi dikurangi retur pada tiap tanggal.
+                </p>
+            </header>
+            <div className="px-5 pt-5">
+                {rows.length > 0 ? (
+                    <>
+                        <div className="overflow-x-auto">
+                            <svg
+                                viewBox="0 0 960 150"
+                                preserveAspectRatio="none"
+                                role="img"
+                                aria-label="Grafik tren penjualan bersih harian"
+                                className="h-36 min-w-[600px] w-full overflow-visible"
+                            >
+                                <line x1="0" y1="100" x2="960" y2="100" stroke="var(--pos-border)" />
+                                {points.length > 1 && (
+                                    <polyline
+                                        points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
+                                        fill="none"
+                                        stroke="var(--pos-primary)"
+                                        strokeWidth="3"
+                                        strokeLinejoin="round"
+                                        strokeLinecap="round"
+                                    />
+                                )}
+                                {points.map((point) => (
+                                    <circle
+                                        key={point.date}
+                                        cx={point.x}
+                                        cy={point.y}
+                                        r="3.5"
+                                        fill="var(--pos-primary)"
+                                    >
+                                        <title>
+                                            {formatTrendDate(point.date)}: {money.format(point.net_sales)}
+                                        </title>
+                                    </circle>
+                                ))}
+                            </svg>
+                        </div>
+                        <div className="flex justify-between pb-4 text-xs text-[var(--pos-muted)]">
+                            <span>{formatTrendDate(rows[0].date)}</span>
+                            <span>{formatTrendDate(rows[rows.length - 1].date)}</span>
+                        </div>
+                        <div className="max-h-80 overflow-auto border-t border-[var(--pos-border)]">
+                            <table className="w-full min-w-[640px] text-sm">
+                                <thead className="sticky top-0 bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
+                                    <tr>
+                                        <th className="px-4 py-3 text-left">Tanggal</th>
+                                        <th className="px-4 py-3 text-right">Transaksi</th>
+                                        <th className="px-4 py-3 text-right">Penjualan kotor</th>
+                                        <th className="px-4 py-3 text-right">Retur</th>
+                                        <th className="px-4 py-3 text-right">Penjualan bersih</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[var(--pos-border)]">
+                                    {rows.map((row) => (
+                                        <tr key={row.date}>
+                                            <td className="px-4 py-3">{formatTrendDate(row.date)}</td>
+                                            <td className="px-4 py-3 text-right tabular-nums">
+                                                {row.transactions.toLocaleString('id-ID')}
+                                            </td>
+                                            <td className="px-4 py-3 text-right tabular-nums">
+                                                {money.format(row.gross_sales)}
+                                            </td>
+                                            <td className="px-4 py-3 text-right tabular-nums">
+                                                {money.format(row.refunds)}
+                                            </td>
+                                            <td className="px-4 py-3 text-right font-semibold tabular-nums">
+                                                {money.format(row.net_sales)}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
+                ) : (
+                    <p className="py-10 text-center text-sm text-[var(--pos-secondary)]">
+                        Belum ada data pada rentang tanggal ini.
+                    </p>
+                )}
+            </div>
+        </section>
+    );
+}
+
+function formatTrendDate(value: string) {
+    return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+        new Date(`${value}T00:00:00Z`),
     );
 }
 
