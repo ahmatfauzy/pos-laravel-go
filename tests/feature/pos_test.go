@@ -133,6 +133,30 @@ func TestCashierCheckoutDeductsStockAndReconcilesCashAtomically(t *testing.T) {
 		"items":           []map[string]any{{"product_id": product.ID, "quantity": "4"}},
 		"payments":        []map[string]any{{"payment_method_id": cash.ID, "amount": 6000}},
 	}).AssertStatus(422)
+	secondProduct := models.Product{BusinessID: business.ID, Name: "Biskuit", SKU: "BISKUIT-01", CostPrice: 100, SellingPrice: 500, StockTracked: true, IsActive: true}
+	if err := model.Create(client.Context(), &secondProduct); err != nil {
+		t.Fatal(err)
+	}
+	secondInventory := models.Inventory{ProductID: secondProduct.ID, OutletID: outlet.ID, Quantity: numeric.FromInt(1), AverageUnitCost: numeric.FromInt(100)}
+	if err := model.Create(client.Context(), &secondInventory); err != nil {
+		t.Fatal(err)
+	}
+	client.PostJSON("/pos/checkout", map[string]any{
+		"idempotency_key": "mixed-stock-checkout-01",
+		"items": []map[string]any{
+			{"product_id": product.ID, "quantity": "1"},
+			{"product_id": secondProduct.ID, "quantity": "2"},
+		},
+		"payments": []map[string]any{{"payment_method_id": cash.ID, "amount": 3000}},
+	}).AssertStatus(422)
+	unchangedStock, err := model.Find[models.Inventory](client.Context(), inventory.ID)
+	if err != nil || !unchangedStock.Quantity.Equal(numeric.FromInt(3)) {
+		t.Fatalf("first product stock after rejected mixed checkout is %s (error: %v), want 3", unchangedStock.Quantity.String(), err)
+	}
+	unchangedSecondStock, err := model.Find[models.Inventory](client.Context(), secondInventory.ID)
+	if err != nil || !unchangedSecondStock.Quantity.Equal(numeric.FromInt(1)) {
+		t.Fatalf("second product stock after rejected mixed checkout is %s (error: %v), want 1", unchangedSecondStock.Quantity.String(), err)
+	}
 	product.IsActive = false
 	if err := model.Save(client.Context(), &product); err != nil {
 		t.Fatal(err)
@@ -146,12 +170,12 @@ func TestCashierCheckoutDeductsStockAndReconcilesCashAtomically(t *testing.T) {
 	if err := model.Save(client.Context(), &product); err != nil {
 		t.Fatal(err)
 	}
-	for _, key := range []string{"underpaid-checkout-0001", "oversold-checkout-0001", "inactive-product-checkout-01"} {
+	for _, key := range []string{"underpaid-checkout-0001", "oversold-checkout-0001", "mixed-stock-checkout-01", "inactive-product-checkout-01"} {
 		if exists, err := db.Table("sales").WhereEq("idempotency_key", key).Exists(client.Context()); err != nil || exists {
 			t.Fatalf("invalid checkout %q created a sale (exists=%t, error=%v)", key, exists, err)
 		}
 	}
-	unchangedStock, err := model.Find[models.Inventory](client.Context(), inventory.ID)
+	unchangedStock, err = model.Find[models.Inventory](client.Context(), inventory.ID)
 	if err != nil || !unchangedStock.Quantity.Equal(numeric.FromInt(3)) {
 		t.Fatalf("stock after rejected checkouts is %s (error: %v), want 3", unchangedStock.Quantity.String(), err)
 	}
