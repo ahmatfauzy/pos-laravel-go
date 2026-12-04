@@ -24,6 +24,12 @@ func (BatchStockError) Error() string {
 	return "Stok dengan tanggal kedaluwarsa yang masih layak jual tidak mencukupi. Periksa pencatatan batch dan tanggal kedaluwarsanya."
 }
 
+// LockActiveUser establishes checkout's user-first lock order before business rows are locked.
+func LockActiveUser(ctx context.Context, userID int64) error {
+	_, err := model.Query[models.User]().WhereEq("is_active", true).LockForUpdate().Find(ctx, userID)
+	return err
+}
+
 func ConsumeExpiryBatches(ctx context.Context, productID, outletID int64, quantity numeric.Decimal) ([]BatchAllocation, error) {
 	return consumeExpiryBatches(ctx, productID, outletID, quantity, false)
 }

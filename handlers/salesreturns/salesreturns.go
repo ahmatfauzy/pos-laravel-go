@@ -123,6 +123,9 @@ func Store(r *web.Request) *web.Response {
 	}
 	var sale models.Sale
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		var err error
 		sale, err = model.Query[models.Sale]().WhereEq("business_id", outlet.BusinessID).WhereEq("outlet_id", outlet.ID).LockForUpdate().Find(ctx, saleID)
 		if err != nil {

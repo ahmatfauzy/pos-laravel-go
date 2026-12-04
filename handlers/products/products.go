@@ -18,6 +18,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -557,6 +558,9 @@ func Update(r *web.Request) *web.Response {
 	var oldPrice, oldCost int64
 	var oldImagePath *string
 	if err := db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		lockedProduct, err := model.Query[models.Product]().WhereEq("business_id", outlet.BusinessID).LockForUpdate().Find(ctx, product.ID)
 		if err != nil {
 			return err

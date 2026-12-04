@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -153,6 +154,9 @@ func Movement(r *web.Request) *web.Response {
 	}
 	form.Reason = strings.TrimSpace(form.Reason)
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		shift, err := db.Table("cashier_shifts").WhereEq("cashier_id", user.ID).WhereEq("outlet_id", outlet.ID).WhereEq("status", "open").LockForUpdate().First[models.CashierShift](ctx)
 		if err != nil {
 			if db.IsNotFound(err) {

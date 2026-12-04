@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -72,6 +73,9 @@ func Store(r *web.Request) *web.Response {
 		Category: strings.TrimSpace(form.Category), Description: strings.TrimSpace(form.Description), Amount: form.Amount,
 		PaymentKind: form.PaymentKind, Status: "pending"}
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		if form.PaymentKind == "cash" {
 			shift, err := db.Table("cashier_shifts").WhereEq("cashier_id", user.ID).WhereEq("outlet_id", outlet.ID).WhereEq("status", "open").LockForUpdate().First[models.CashierShift](ctx)
 			if err != nil {
@@ -116,6 +120,9 @@ func decide(r *web.Request, approve bool) *web.Response {
 	}
 	note := strings.TrimSpace(form.Note)
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		expense, err := db.Table("expenses").WhereEq("id", id).WhereEq("outlet_id", outlet.ID).LockForUpdate().First[models.Expense](ctx)
 		if err != nil {
 			return err

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
@@ -127,5 +128,142 @@ func TestConcurrentStockTransfersCannotMoveTheSameLastUnitTwice(t *testing.T) {
 		if err != nil || !movement.QuantityBefore.Equal(pair.before) || !movement.QuantityChange.Equal(pair.change) || !movement.QuantityAfter.Equal(pair.after) {
 			t.Fatalf("unexpected %s movement: %+v (error: %v)", pair.kind, movement, err)
 		}
+	}
+}
+
+func TestConcurrentStockOutAndCheckoutCannotOversellTheLastUnit(t *testing.T) {
+	databaseURL := concurrentTestDatabase(t)
+	first := concurrentClient(t, databaseURL)
+	first.Command("migrate").AssertSuccessful()
+	first.Command("db:seed").AssertSuccessful()
+	second := concurrentClient(t, databaseURL)
+
+	password, err := hash.Make(first.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Owner", Email: "concurrent-stock-out@example.com", Password: password, IsActive: true}
+	if err := model.Create(first.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	role, err := model.Query[models.Role]().WhereEq("slug", "owner").First(first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	business := models.Business{Name: "Bisnis Stok Paralel"}
+	if err := model.Create(first.Context(), &business); err != nil {
+		t.Fatal(err)
+	}
+	outlet := models.Outlet{BusinessID: business.ID, Code: "MAIN", Name: "Toko Utama", IsActive: true}
+	if err := model.Create(first.Context(), &outlet); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(first.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(first.Context(), &models.UserOutlet{UserID: user.ID, OutletID: outlet.ID}); err != nil {
+		t.Fatal(err)
+	}
+	register := models.CashRegister{OutletID: outlet.ID, Name: "Kasir Utama", IsActive: true}
+	if err := model.Create(first.Context(), &register); err != nil {
+		t.Fatal(err)
+	}
+	shift := models.CashierShift{CashRegisterID: register.ID, OutletID: outlet.ID, CashierID: user.ID, Status: "open", OpenedAt: time.Now().UTC()}
+	if err := model.Create(first.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+	cash := models.PaymentMethod{BusinessID: business.ID, Code: "cash", Name: "Tunai", Kind: "cash", IsActive: true}
+	if err := model.Create(first.Context(), &cash); err != nil {
+		t.Fatal(err)
+	}
+	product := models.Product{BusinessID: business.ID, Name: "Air Mineral", SKU: "AIR-RACE", SellingPrice: 1000, CostPrice: 700, StockTracked: true, IsActive: true}
+	if err := model.Create(first.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+	stock := models.Inventory{ProductID: product.ID, OutletID: outlet.ID, Quantity: numeric.FromInt(1), AverageUnitCost: numeric.FromInt(700)}
+	if err := model.Create(first.Context(), &stock); err != nil {
+		t.Fatal(err)
+	}
+	for _, client := range []*laraveltest.Client{first, second} {
+		client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	}
+
+	requestsByRoute := []struct {
+		path string
+		body map[string]any
+	}{
+		{path: "/inventory/movements", body: map[string]any{
+			"product_id": product.ID, "kind": "out", "quantity": "1", "reason": "Barang rusak saat pengecekan",
+		}},
+		{path: "/pos/checkout", body: map[string]any{
+			"idempotency_key": "stock-out-checkout-race",
+			"items":           []map[string]any{{"product_id": product.ID, "quantity": "1"}},
+			"payments":        []map[string]any{{"payment_method_id": cash.ID, "amount": 1000}},
+		}},
+	}
+	start := make(chan struct{})
+	responses := make([]*webtest.Response, len(requestsByRoute))
+	var requests sync.WaitGroup
+	for i, input := range requestsByRoute {
+		client := first
+		if i == 1 {
+			client = second
+		}
+		requests.Add(1)
+		go func(i int, client *laraveltest.Client, input struct {
+			path string
+			body map[string]any
+		}) {
+			defer requests.Done()
+			<-start
+			responses[i] = client.PostJSON(input.path, input.body)
+		}(i, client, input)
+	}
+	close(start)
+	requests.Wait()
+
+	successes, rejected := 0, 0
+	for _, response := range responses {
+		switch response.Status {
+		case 200:
+			if len(response.Redirects) == 0 {
+				t.Fatalf("stock operation returned HTTP 200 without redirect: %s", response.Body)
+			}
+			successes++
+		case 422:
+			if !strings.Contains(strings.ToLower(response.Body), "stok") {
+				t.Fatalf("competing stock operation failed for an unexpected reason: %s", response.Body)
+			}
+			rejected++
+		default:
+			t.Fatalf("competing stock operation returned HTTP %d: %s", response.Status, response.Body)
+		}
+	}
+	if successes != 1 || rejected != 1 {
+		t.Fatalf("concurrent stock operations had %d successful and %d rejected requests, want 1 each", successes, rejected)
+	}
+
+	updatedStock, err := model.Find[models.Inventory](first.Context(), stock.ID)
+	if err != nil || !updatedStock.Quantity.IsZero() {
+		t.Fatalf("stock after the competing operations is %s (error: %v), want 0", updatedStock.Quantity.String(), err)
+	}
+	movements, err := db.Table("inventory_movements").WhereEq("product_id", product.ID).Get[models.InventoryMovement](first.Context())
+	if err != nil || len(movements) != 1 {
+		t.Fatalf("recorded %d inventory movements for the last unit (error: %v), want 1", len(movements), err)
+	}
+	sales, err := db.Table("sales").WhereEq("outlet_id", outlet.ID).Count(first.Context())
+	if err != nil || sales > 1 || (sales == 1 && movements[0].Kind != "sale") || (sales == 0 && movements[0].Kind != "adjustment_out") {
+		t.Fatalf("recorded %d sales and movement %q after the race (error: %v), want one matching winner", sales, movements[0].Kind, err)
+	}
+	updatedShift, err := model.Find[models.CashierShift](first.Context(), shift.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantCash := int64(0)
+	if sales == 1 {
+		wantCash = 1000
+	}
+	if updatedShift.ExpectedCash != wantCash {
+		t.Fatalf("expected cash after the race is %d, want %d", updatedShift.ExpectedCash, wantCash)
 	}
 }

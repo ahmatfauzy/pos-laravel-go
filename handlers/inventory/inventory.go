@@ -164,6 +164,9 @@ func Transfer(r *web.Request) *web.Response {
 	sort.Slice(form.Items, func(i, j int) bool { return form.Items[i].ProductID < form.Items[j].ProductID })
 	var transfer models.StockTransfer
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		transferNumber, err := randomTransferNumber()
 		if err != nil {
 			return err
@@ -278,6 +281,9 @@ func Opname(r *web.Request) *web.Response {
 	sort.Slice(form.Items, func(i, j int) bool { return form.Items[i].ProductID < form.Items[j].ProductID })
 	var opname models.StockOpname
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		number, err := randomDocumentNumber("OPN")
 		if err != nil {
 			return err
@@ -383,6 +389,9 @@ func Store(r *web.Request) *web.Response {
 		return web.Invalid("quantity", "Kuantitas harus lebih dari 0 dengan maksimal 3 angka desimal.")
 	}
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		product, err := model.Query[models.Product]().WhereEq("business_id", outlet.BusinessID).WhereEq("is_active", true).WhereEq("stock_tracked", true).WhereNull("deleted_at").LockForUpdate().Find(ctx, form.ProductID)
 		if err != nil {
 			return inventoryError{"product_id", "Produk tidak tersedia atau stoknya tidak dilacak."}

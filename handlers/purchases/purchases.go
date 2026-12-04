@@ -242,6 +242,9 @@ func Return(r *web.Request) *web.Response {
 	form.Reason = strings.TrimSpace(form.Reason)
 	var order models.PurchaseOrder
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		order, err = model.Query[models.PurchaseOrder]().WhereEq("business_id", outlet.BusinessID).WhereEq("outlet_id", outlet.ID).LockForUpdate().Find(ctx, id)
 		if err != nil {
 			return err
@@ -388,6 +391,9 @@ func Receive(r *web.Request) *web.Response {
 	}
 	var order models.PurchaseOrder
 	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := actions.LockActiveUser(ctx, user.ID); err != nil {
+			return err
+		}
 		var err error
 		order, err = model.Query[models.PurchaseOrder]().WhereEq("business_id", outlet.BusinessID).WhereEq("outlet_id", outlet.ID).LockForUpdate().Find(ctx, id)
 		if err != nil {
