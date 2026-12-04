@@ -98,7 +98,7 @@ func TestOutletScopedUserCannotSwitchToUnassignedOutlet(t *testing.T) {
 	if err := model.Create(client.Context(), &user); err != nil {
 		t.Fatal(err)
 	}
-	role, err := model.Query[models.Role]().WhereEq("slug", "owner").First(client.Context())
+	role, err := model.Query[models.Role]().WhereEq("slug", "manager").First(client.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
