@@ -499,16 +499,16 @@ export default function POSIndex() {
                                             <button
                                                 type="button"
                                                 onClick={() => resumeTransaction(hold)}
-                                                className="min-h-9 rounded-md px-2.5 text-sm font-semibold text-[var(--pos-primary)] hover:bg-[var(--pos-primary-soft)]"
+                                                className="min-h-11 rounded-md px-3 text-sm font-semibold text-[var(--pos-primary)] hover:bg-[var(--pos-primary-soft)]"
                                             >
                                                 Lanjutkan
                                             </button>
                                         )}
                                         <button
                                             type="button"
-                                            aria-label="Hapus transaksi tertahan"
+                                            aria-label={`Hapus transaksi tertahan senilai ${money.format(heldTotal)}`}
                                             onClick={() => discardTransaction(hold)}
-                                            className="min-h-9 rounded-md px-2 text-sm font-semibold text-red-800 hover:bg-red-50"
+                                            className="min-h-11 min-w-11 rounded-md px-2 text-sm font-semibold text-red-800 hover:bg-red-50"
                                         >
                                             Hapus
                                         </button>
@@ -608,7 +608,7 @@ export default function POSIndex() {
                                         link.url &&
                                         router.get(link.url, {}, { preserveState: true, preserveScroll: true })
                                     }
-                                    className={`min-h-10 min-w-10 rounded-md px-3 text-sm ${link.active ? 'bg-[var(--pos-primary)] text-[var(--pos-surface)]' : 'border border-[var(--pos-border)] bg-[var(--pos-surface)] hover:bg-[var(--pos-raised)]'} disabled:cursor-default disabled:opacity-50`}
+                                    className={`min-h-11 min-w-11 rounded-md px-3 text-sm ${link.active ? 'bg-[var(--pos-primary)] text-[var(--pos-surface)]' : 'border border-[var(--pos-border)] bg-[var(--pos-surface)] hover:bg-[var(--pos-raised)]'} disabled:cursor-default disabled:opacity-50`}
                                     dangerouslySetInnerHTML={{ __html: link.label }}
                                 />
                             ))}
@@ -621,14 +621,14 @@ export default function POSIndex() {
                         onSubmit={checkout}
                         className="rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]"
                     >
-                        <div className="flex items-center justify-between border-b border-[var(--pos-border)] px-5 py-4">
+                        <div className="flex flex-col gap-2 border-b border-[var(--pos-border)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h2 className="font-semibold">Keranjang</h2>
                                 <p className="mt-0.5 text-xs text-[var(--pos-muted)]">
                                     Shift aktif · siap menerima transaksi
                                 </p>
                             </div>
-                            <div className="flex items-center gap-1">
+                            <div className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-end">
                                 <button
                                     ref={holdRef}
                                     type="button"
@@ -648,7 +648,7 @@ export default function POSIndex() {
                                             setPromotionCode('');
                                         }
                                     }}
-                                    className="rounded-md px-2 py-1 text-sm font-semibold text-[var(--pos-secondary)] hover:bg-[var(--pos-raised)] disabled:opacity-40"
+                                    className="min-h-11 rounded-md px-3 text-sm font-semibold text-[var(--pos-secondary)] hover:bg-[var(--pos-raised)] disabled:opacity-40"
                                 >
                                     Kosongkan
                                 </button>
@@ -673,7 +673,7 @@ export default function POSIndex() {
                                             type="button"
                                             aria-label={`Hapus ${line.product.name}`}
                                             onClick={() => setQuantity(line.product.id, 0)}
-                                            className="h-fit rounded px-2 text-sm text-red-800 hover:bg-red-50"
+                                            className="min-h-11 min-w-11 shrink-0 rounded px-2 text-sm text-red-800 hover:bg-red-50"
                                         >
                                             Hapus
                                         </button>
@@ -682,9 +682,9 @@ export default function POSIndex() {
                                         <div className="inline-flex items-center rounded-md border border-[var(--pos-border)]">
                                             <button
                                                 type="button"
-                                                aria-label="Kurangi jumlah"
+                                                aria-label={`Kurangi jumlah ${line.product.name}`}
                                                 onClick={() => setQuantity(line.product.id, line.quantity - 1)}
-                                                className="size-9 font-semibold hover:bg-[var(--pos-raised)]"
+                                                className="size-11 shrink-0 font-semibold hover:bg-[var(--pos-raised)]"
                                             >
                                                 −
                                             </button>
@@ -704,9 +704,9 @@ export default function POSIndex() {
                                             />
                                             <button
                                                 type="button"
-                                                aria-label="Tambah jumlah"
+                                                aria-label={`Tambah jumlah ${line.product.name}`}
                                                 onClick={() => setQuantity(line.product.id, line.quantity + 1)}
-                                                className="size-9 font-semibold hover:bg-[var(--pos-raised)]"
+                                                className="size-11 shrink-0 font-semibold hover:bg-[var(--pos-raised)]"
                                             >
                                                 +
                                             </button>
@@ -858,7 +858,7 @@ export default function POSIndex() {
                                     type="button"
                                     onClick={addPayment}
                                     disabled={payments.length >= paymentMethods.length}
-                                    className="text-sm font-semibold text-[var(--pos-primary)] hover:underline disabled:opacity-50"
+                                    className="min-h-11 rounded-md px-3 text-sm font-semibold text-[var(--pos-primary)] hover:bg-[var(--pos-primary-soft)] disabled:opacity-50"
                                 >
                                     Tambah metode
                                 </button>
@@ -878,7 +878,7 @@ export default function POSIndex() {
                                             onChange={(e) =>
                                                 updatePayment(index, { payment_method_id: Number(e.target.value) })
                                             }
-                                            className="pos-input min-h-10 px-2 text-sm"
+                                            className="pos-input min-h-11 px-2 text-sm"
                                         >
                                             {paymentMethods.map((method) => (
                                                 <option key={method.id} value={method.id}>
@@ -893,16 +893,16 @@ export default function POSIndex() {
                                             id={`payment-amount-${index}`}
                                             value={payment.amount}
                                             onValueChange={(amount) => updatePayment(index, { amount })}
-                                            className="pos-input min-h-10 px-2 text-right text-sm tabular-nums"
+                                            className="pos-input min-h-11 px-2 text-right text-sm tabular-nums"
                                         />
                                         {payments.length > 1 ? (
                                             <button
                                                 type="button"
-                                                aria-label="Hapus metode pembayaran"
+                                                aria-label={`Hapus metode pembayaran ${index + 1}`}
                                                 onClick={() =>
                                                     setPayments((rows) => rows.filter((_, i) => i !== index))
                                                 }
-                                                className="rounded p-2 text-red-800 hover:bg-red-50"
+                                                className="min-h-11 min-w-11 rounded p-2 text-red-800 hover:bg-red-50"
                                             >
                                                 ×
                                             </button>
