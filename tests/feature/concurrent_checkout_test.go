@@ -193,6 +193,140 @@ func TestConcurrentDuplicateCheckoutCreatesOneSaleAndDeductsStockOnce(t *testing
 	}
 }
 
+func TestConcurrentReturnsCannotRefundTheSameSaleItemTwice(t *testing.T) {
+	databaseURL := concurrentTestDatabase(t)
+	first := concurrentClient(t, databaseURL)
+	first.Command("migrate").AssertSuccessful()
+	first.Command("db:seed").AssertSuccessful()
+	second := concurrentClient(t, databaseURL)
+
+	password, err := hash.Make(first.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Owner", Email: "concurrent-return@example.com", Password: password, IsActive: true}
+	if err := model.Create(first.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	role, err := model.Query[models.Role]().WhereEq("slug", "owner").First(first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	business := models.Business{Name: "Bisnis Retur Paralel"}
+	if err := model.Create(first.Context(), &business); err != nil {
+		t.Fatal(err)
+	}
+	outlet := models.Outlet{BusinessID: business.ID, Code: "MAIN", Name: "Toko Utama", IsActive: true}
+	if err := model.Create(first.Context(), &outlet); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(first.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(first.Context(), &models.UserOutlet{UserID: user.ID, OutletID: outlet.ID}); err != nil {
+		t.Fatal(err)
+	}
+	register := models.CashRegister{OutletID: outlet.ID, Name: "Kasir Utama", IsActive: true}
+	if err := model.Create(first.Context(), &register); err != nil {
+		t.Fatal(err)
+	}
+	cash := models.PaymentMethod{BusinessID: business.ID, Code: "cash", Name: "Tunai", Kind: "cash", IsActive: true}
+	if err := model.Create(first.Context(), &cash); err != nil {
+		t.Fatal(err)
+	}
+	product := models.Product{BusinessID: business.ID, Name: "Air Mineral", SKU: "AIR-RETURN", CostPrice: 500, SellingPrice: 1000, StockTracked: true, IsActive: true}
+	if err := model.Create(first.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+	stock := models.Inventory{ProductID: product.ID, OutletID: outlet.ID, Quantity: numeric.FromInt(2), AverageUnitCost: numeric.FromInt(500)}
+	if err := model.Create(first.Context(), &stock); err != nil {
+		t.Fatal(err)
+	}
+	shift := models.CashierShift{CashRegisterID: register.ID, OutletID: outlet.ID, CashierID: user.ID, Status: "open", ExpectedCash: 5000, OpenedAt: time.Now().UTC()}
+	if err := model.Create(first.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+	otherUser, otherShift := addConcurrentCashier(t, first, user.Email, role.ID, outlet, "return")
+	otherShift.ExpectedCash = 5000
+	if err := model.Save(first.Context(), &otherShift); err != nil {
+		t.Fatal(err)
+	}
+	for i, client := range []*laraveltest.Client{first, second} {
+		email := user.Email
+		if i == 1 {
+			email = otherUser.Email
+		}
+		client.From("/login").Post("/login", url.Values{"email": {email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	}
+
+	checkout := first.PostJSON("/pos/checkout", map[string]any{
+		"idempotency_key": "concurrent-return-sale-0001",
+		"items":           []map[string]any{{"product_id": product.ID, "quantity": "1"}},
+		"payments":        []map[string]any{{"payment_method_id": cash.ID, "amount": 1000}},
+	})
+	sale, err := db.Table("sales").WhereEq("idempotency_key", "concurrent-return-sale-0001").First[models.Sale](first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkout.AssertRedirect("/sales/" + strconv.FormatInt(sale.ID, 10) + "/receipt")
+	line, err := db.Table("sale_items").WhereEq("sale_id", sale.ID).First[models.SaleItem](first.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	returnRequest := map[string]any{
+		"reason":            "Pelanggan mengembalikan barang",
+		"payment_method_id": cash.ID,
+		"items":             []map[string]any{{"sale_item_id": line.ID, "quantity": "1", "restock": true}},
+	}
+	start := make(chan struct{})
+	responses := make([]*webtest.Response, 2)
+	var requests sync.WaitGroup
+	for i, client := range []*laraveltest.Client{first, second} {
+		requests.Add(1)
+		go func(i int, client *laraveltest.Client) {
+			defer requests.Done()
+			<-start
+			responses[i] = client.PostJSON("/sales/"+strconv.FormatInt(sale.ID, 10)+"/returns", returnRequest)
+		}(i, client)
+	}
+	close(start)
+	requests.Wait()
+
+	successes, rejected := 0, 0
+	for _, response := range responses {
+		switch response.Status {
+		case 200:
+			if len(response.Redirects) == 0 {
+				t.Fatalf("return returned HTTP 200 without a redirect: %s", response.Body)
+			}
+			successes++
+		case 422:
+			if !strings.Contains(strings.ToLower(response.Body), "transaksi ini tidak dapat diretur lagi") {
+				t.Fatalf("competing return failed for an unexpected reason: %s", response.Body)
+			}
+			rejected++
+		default:
+			t.Fatalf("concurrent return returned HTTP %d: %s", response.Status, response.Body)
+		}
+	}
+	if successes != 1 || rejected != 1 {
+		t.Fatalf("concurrent returns had %d successful and %d rejected requests, want 1 each", successes, rejected)
+	}
+	updated, err := model.Find[models.Inventory](first.Context(), stock.ID)
+	if err != nil || !updated.Quantity.Equal(numeric.FromInt(2)) {
+		t.Fatalf("stock after competing return is %s (error: %v), want 2", updated.Quantity.String(), err)
+	}
+	if count, err := db.Table("sale_returns").WhereEq("sale_id", sale.ID).Count(first.Context()); err != nil || count != 1 {
+		t.Fatalf("recorded %d returns for one item (error: %v), want 1", count, err)
+	}
+	if count, err := db.Table("refunds").Count(first.Context()); err != nil || count != 1 {
+		t.Fatalf("recorded %d refunds for one returned item (error: %v), want 1", count, err)
+	}
+	if count, err := db.Table("inventory_movements").WhereEq("reference_type", "sale_return").Count(first.Context()); err != nil || count != 1 {
+		t.Fatalf("recorded %d stock return movements (error: %v), want 1", count, err)
+	}
+}
+
 func addConcurrentCashier(t *testing.T, client *laraveltest.Client, originalEmail string, roleID int64, outlet models.Outlet, suffix string) (models.User, models.CashierShift) {
 	t.Helper()
 	password, err := hash.Make(client.Context(), "correct-horse-battery")
