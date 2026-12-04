@@ -386,8 +386,7 @@ func TestCashierCannotCheckoutWithoutOpenShift(t *testing.T) {
 	if err := model.Create(client.Context(), &outlet); err != nil {
 		t.Fatal(err)
 	}
-	outletID := outlet.ID
-	if err := model.Create(client.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID, OutletID: &outletID}); err != nil {
+	if err := model.Create(client.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID}); err != nil {
 		t.Fatal(err)
 	}
 	if err := model.Create(client.Context(), &models.UserOutlet{UserID: user.ID, OutletID: outlet.ID}); err != nil {
@@ -406,6 +405,8 @@ func TestCashierCannotCheckoutWithoutOpenShift(t *testing.T) {
 		t.Fatal(err)
 	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	client.PostJSON("/outlet", map[string]any{"outlet_id": outlet.ID})
+	client.Get("/pos").AssertInertia("POS/Index").AssertProp("hasShift", false)
 	client.PostJSON("/pos/checkout", map[string]any{
 		"idempotency_key": "checkout-without-shift-0001",
 		"items":           []map[string]any{{"product_id": product.ID, "quantity": "1"}},

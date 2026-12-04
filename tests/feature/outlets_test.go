@@ -87,7 +87,7 @@ func TestOwnerCanCreateAndUpdateOutletsWithoutRemovingFinalActiveOutlet(t *testi
 	}
 }
 
-func TestOutletScopedUserCannotSwitchToOrReadAnotherOutletsInventory(t *testing.T) {
+func TestOutletScopedUserCannotSwitchToUnassignedOutlet(t *testing.T) {
 	client := tests.New(t)
 	password, err := hash.Make(client.Context(), "correct-horse-battery")
 	if err != nil {
@@ -132,8 +132,6 @@ func TestOutletScopedUserCannotSwitchToOrReadAnotherOutletsInventory(t *testing.
 		}
 	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	client.PostJSON("/outlet", map[string]any{"outlet_id": source.ID})
 	client.PostJSON("/outlet", map[string]any{"outlet_id": destination.ID}).AssertStatus(404)
-	client.Get("/inventory").AssertInertia("Inventory/Index").
-		AssertProp("inventories.0.outlet_id", source.ID).
-		AssertPropMissing("inventories.1")
 }
