@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef } from 'react';
 
 type Props = {
@@ -14,6 +14,37 @@ export default function SideSheet({ open, title, description, onClose, children 
     const titleID = useId();
     const descriptionID = useId();
 
+    function keepFocusInside(event: KeyboardEvent<HTMLDialogElement>) {
+        if (event.key !== 'Tab') return;
+
+        const element = event.currentTarget;
+        const focusable = Array.from(
+            element.querySelectorAll<HTMLElement>(
+                'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [contenteditable="true"], [tabindex]:not([tabindex="-1"])',
+            ),
+        ).filter(
+            (candidate) => candidate.getClientRects().length > 0 && candidate.getAttribute('aria-hidden') !== 'true',
+        );
+
+        if (focusable.length === 0) {
+            event.preventDefault();
+            element.focus();
+            return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+
+        if (event.shiftKey && (active === first || !element.contains(active))) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (active === last || !element.contains(active))) {
+            event.preventDefault();
+            first.focus();
+        }
+    }
+
     useEffect(() => {
         const element = dialog.current;
         if (!element) return;
@@ -26,6 +57,8 @@ export default function SideSheet({ open, title, description, onClose, children 
             ref={dialog}
             aria-labelledby={titleID}
             aria-describedby={description ? descriptionID : undefined}
+            tabIndex={-1}
+            onKeyDown={keepFocusInside}
             onCancel={(event) => {
                 event.preventDefault();
                 onClose();
