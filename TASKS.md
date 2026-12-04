@@ -78,6 +78,7 @@ The checklist tracks the requested production POS scope. A checked item means th
 - [ ] Financial/inventory edge cases, duplicate requests, and concurrency tests.
   - [x] Verify duplicate checkout idempotency and last-unit stock contention with simultaneous HTTP requests through independent PostgreSQL application pools; one sale changes inventory/cash exactly once, while the competing cashier receives an insufficient-stock response.
   - [ ] Continue covering financial failure paths and other concurrent inventory operations; single-request coverage currently includes checkout without shift, underpayment, inactive product, mixed-item insufficient-stock rollback, over-return rejection, and atomic insufficient-stock transfer rejection.
+  - [x] Concurrent stock-transfer requests through independent PostgreSQL application pools cannot move the same last unit twice; the accepted transfer, rejected request, balances, and paired ledger movements are asserted.
 - [x] Lint, formatting, static analysis, feature tests, TypeScript typecheck, and production frontend build pass.
 - [x] Deployment, backup/restore, environment, and operational documentation.
 - [x] Document integration status: electronic tenders are manually recorded (no gateway/webhooks); production password-reset mail needs deployment transport credentials and delivery verification.
