@@ -47,6 +47,14 @@ func TestOwnerImportsProductsFromCSVWithPriceHistory(t *testing.T) {
 	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.Upload("/products", url.Values{
+		"name": {"Bukan Gambar"}, "sku": {"FILE-INVALID"}, "cost_price": {"1000"}, "selling_price": {"1500"},
+		"minimum_stock": {"0"}, "stock_quantity": {"0"}, "stock_tracked": {"true"}, "tracks_expiry": {"false"}, "is_active": {"true"},
+	}, webtest.FakeFile("image", "produk.png", 1)).AssertInvalid("image")
+	invalidProducts, err := db.Table("products").WhereEq("business_id", business.ID).WhereEq("sku", "FILE-INVALID").Count(client.Context())
+	if err != nil || invalidProducts != 0 {
+		t.Fatalf("invalid image upload created %d products (error: %v)", invalidProducts, err)
+	}
+	client.Upload("/products", url.Values{
 		"name": {"Produk Foto"}, "sku": {"FOTO-01"}, "cost_price": {"1000"}, "selling_price": {"1500"},
 		"minimum_stock": {"0"}, "stock_quantity": {"0"}, "stock_tracked": {"true"}, "tracks_expiry": {"false"}, "is_active": {"true"},
 	}, webtest.FakeImage("image", "produk.png", 32, 32)).AssertRedirect("/products")
