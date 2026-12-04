@@ -77,4 +77,4 @@ The checklist tracks the requested production POS scope. A checked item means th
 - [ ] Financial/inventory edge cases, duplicate requests, and concurrency tests (covered so far: checkout underpayment/insufficient stock, over-return rejection, and atomic rejection of insufficient-stock transfers).
 - [x] Lint, formatting, static analysis, feature tests, TypeScript typecheck, and production frontend build pass.
 - [x] Deployment, backup/restore, environment, and operational documentation.
-- [ ] Review remaining integrations and document any credential-dependent work honestly.
+- [x] Document integration status: electronic tenders are manually recorded (no gateway/webhooks); production password-reset mail needs deployment transport credentials and delivery verification.

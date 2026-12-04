@@ -85,6 +85,21 @@ HTTPS. Review the framework's session configuration for cookie options
 supported by the installed Laravel for Go version before changing session
 drivers or storage.
 
+## External integrations
+
+- Payment methods such as QRIS, bank transfer, and cards are recorded manually
+  after the cashier verifies payment through the merchant's provider. The app
+  does not authorize, settle, or verify electronic payments with a gateway and
+  does not process provider webhooks. A recorded electronic tender is an
+  operational record, not proof of settlement.
+- Password reset links use the configured Laravel for Go mail transport. The
+  development default is `MAIL_MAILER=log`; production delivery requires a
+  supported mail transport, sender identity, credentials, and a verified
+  delivery test.
+- No payment gateway or mail credentials are included in the repository.
+  Configure provider credentials through the deployment environment only when
+  an integration is implemented and verified.
+
 ## Database backup and restore
 
 Store backups outside the application directory, restrict access, and encrypt
