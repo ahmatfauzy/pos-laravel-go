@@ -24,7 +24,7 @@ export default function AppLayout({
     const activeOutlet = auth.outlets.find((outlet) => outlet.id === auth.activeOutletId);
     const isActive = (href: string) => currentPath === href || (href !== '/' && currentPath.startsWith(`${href}/`));
     const navClass = (href: string, nested = false) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)] ${nested ? 'ml-9 mt-1' : ''} ${isActive(href) ? 'border-l-[3px] border-[var(--pos-primary)] bg-[var(--pos-primary-soft)] pl-[9px] font-semibold text-[var(--pos-primary)]' : 'text-[var(--pos-secondary)] hover:bg-[var(--pos-raised)]'}`;
+        `flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)] ${nested ? 'ml-9 mt-1' : ''} ${isActive(href) ? 'border-l-[3px] border-[var(--pos-primary)] bg-[var(--pos-primary-soft)] pl-[9px] font-semibold text-[var(--pos-primary)]' : 'text-[var(--pos-secondary)] hover:bg-[var(--pos-raised)]'}`;
 
     useLayoutEffect(() => {
         const nav = sidebarNavRef.current;
@@ -358,7 +358,7 @@ export default function AppLayout({
                                         onChange={(event) =>
                                             router.post('/outlet', { outlet_id: Number(event.target.value) })
                                         }
-                                        className="max-w-44 rounded-lg border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)]"
+                                        className="min-h-11 max-w-44 rounded-lg border border-[var(--pos-border)] bg-[var(--pos-surface)] px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)]"
                                     >
                                         {auth.outlets.map((outlet) => (
                                             <option key={outlet.id} value={outlet.id}>
@@ -375,14 +375,14 @@ export default function AppLayout({
                         >
                             <Link
                                 href="/"
-                                className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                             >
                                 Dashboard
                             </Link>
                             {auth.permissions.includes('pos.sell') && (
                                 <Link
                                     href="/pos"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     POS
                                 </Link>
@@ -390,7 +390,7 @@ export default function AppLayout({
                             {auth.permissions.includes('promotions.manage') && (
                                 <Link
                                     href="/promotions"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Promosi
                                 </Link>
@@ -399,7 +399,7 @@ export default function AppLayout({
                                 auth.permissions.includes('products.manage')) && (
                                 <Link
                                     href="/products"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Produk
                                 </Link>
@@ -407,7 +407,7 @@ export default function AppLayout({
                             {auth.permissions.includes('products.view') && (
                                 <Link
                                     href="/categories"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Kategori
                                 </Link>
@@ -415,7 +415,7 @@ export default function AppLayout({
                             {auth.permissions.includes('products.view') && (
                                 <Link
                                     href="/catalog/attributes"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Merek & satuan
                                 </Link>
@@ -423,7 +423,7 @@ export default function AppLayout({
                             {auth.permissions.includes('inventory.view') && (
                                 <Link
                                     href="/inventory"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Stok
                                 </Link>
@@ -431,7 +431,7 @@ export default function AppLayout({
                             {auth.permissions.includes('purchasing.view') && (
                                 <Link
                                     href="/purchases"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Pembelian
                                 </Link>
@@ -439,7 +439,7 @@ export default function AppLayout({
                             {auth.permissions.includes('sales.view') && (
                                 <Link
                                     href="/sales"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Transaksi
                                 </Link>
@@ -447,7 +447,7 @@ export default function AppLayout({
                             {auth.permissions.includes('customers.view') && (
                                 <Link
                                     href="/customers"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Pelanggan
                                 </Link>
@@ -455,7 +455,7 @@ export default function AppLayout({
                             {auth.permissions.includes('shifts.manage') && (
                                 <Link
                                     href="/shifts"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Shift
                                 </Link>
@@ -463,7 +463,7 @@ export default function AppLayout({
                             {auth.permissions.includes('expenses.view') && (
                                 <Link
                                     href="/expenses"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Pengeluaran
                                 </Link>
@@ -472,25 +472,25 @@ export default function AppLayout({
                                 <>
                                     <Link
                                         href="/reports/sales"
-                                        className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                     >
                                         Laporan
                                     </Link>
                                     <Link
                                         href="/reports/inventory"
-                                        className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                     >
                                         Valuasi stok
                                     </Link>
                                     <Link
                                         href="/reports/purchases"
-                                        className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                     >
                                         Pembelian
                                     </Link>
                                     <Link
                                         href="/reports/financial"
-                                        className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                     >
                                         Arus kas
                                     </Link>
@@ -499,7 +499,7 @@ export default function AppLayout({
                             {auth.permissions.includes('outlets.view') && (
                                 <Link
                                     href="/outlets"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Outlet
                                 </Link>
@@ -507,7 +507,7 @@ export default function AppLayout({
                             {auth.permissions.includes('users.view') && (
                                 <Link
                                     href="/users"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Pengguna
                                 </Link>
@@ -515,7 +515,7 @@ export default function AppLayout({
                             {auth.permissions.includes('settings.manage') && (
                                 <Link
                                     href="/settings"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Pengaturan
                                 </Link>
@@ -523,14 +523,14 @@ export default function AppLayout({
                             {auth.permissions.includes('roles.manage') && (
                                 <Link
                                     href="/roles"
-                                    className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                                 >
                                     Role dan izin
                                 </Link>
                             )}
                             <Link
                                 href="/profile"
-                                className="shrink-0 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
                             >
                                 Profil
                             </Link>
@@ -545,7 +545,7 @@ export default function AppLayout({
                             >
                                 <button
                                     type="submit"
-                                    className="rounded-md px-3 py-2 text-sm font-semibold text-[var(--pos-secondary)] hover:bg-[var(--pos-raised)]"
+                                    className="min-h-11 rounded-md px-3 py-2 text-sm font-semibold text-[var(--pos-secondary)] hover:bg-[var(--pos-raised)]"
                                 >
                                     Keluar
                                 </button>

@@ -40,7 +40,7 @@ The checklist tracks the requested production POS scope. A checked item means th
 ## Phase 4 — POS core
 
 - [x] Cashier shifts and cash movements (open, in/out, close, discrepancy).
-- [x] Server-side product search by name/SKU/barcode, category filtering, pagination, and F2/F4/F9 shortcuts.
+- [x] Server-side product search by name/SKU/barcode, category filtering, pagination, and F2/F4/F8/F9 shortcuts.
 - [x] POS fullscreen mode hides application navigation and keeps the exit control available while scrolling.
 - [x] Product variant SKUs have independent barcode/stock and visible labels through catalog and checkout.
 - [x] Tax, notes, customer association, split tender, permission-gated discounts, and persistent hold/resume transactions.
@@ -68,7 +68,7 @@ The checklist tracks the requested production POS scope. A checked item means th
 
 - [x] Preserve the user-designated `DESIGN.md` system and run Impeccable checks (automated detector is clean; visual capture is blocked because Chrome is unavailable).
 - [x] Create/edit data entry forms open in a right-side sheet across master data, inventory, purchasing, profile, and cashier shift workflows.
-- [ ] Responsive layouts, accessibility, empty/loading/error states, and keyboard usability.
+- [ ] Broad responsive/accessibility review and viewport verification remain; POS category filters expose their selected state, and primary navigation now meets 44px touch height.
 - [ ] Verify POS and management pages at desktop, tablet, and mobile sizes.
 
 ## Phase 8 — Production hardening

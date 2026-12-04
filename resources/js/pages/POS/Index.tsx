@@ -102,6 +102,7 @@ export default function POSIndex() {
     const [loyaltyPointsRedeemed, setLoyaltyPointsRedeemed] = useState(0);
     const searchRef = useRef<HTMLInputElement>(null);
     const customerRef = useRef<HTMLSelectElement>(null);
+    const holdRef = useRef<HTMLButtonElement>(null);
     const submitRef = useRef<HTMLButtonElement>(null);
     const submitLock = useRef(false);
     const checkoutKey = useRef<string | null>(null);
@@ -259,6 +260,10 @@ export default function POSIndex() {
             if (event.key === 'F4' && !typing) {
                 event.preventDefault();
                 customerRef.current?.focus();
+            }
+            if (event.key === 'F8' && !typing) {
+                event.preventDefault();
+                holdRef.current?.click();
             }
             if (event.key === 'F9' && !typing) {
                 event.preventDefault();
@@ -531,18 +536,22 @@ export default function POSIndex() {
                             {products.total.toLocaleString('id-ID')} produk
                         </div>
                     </div>
-                    <div className="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="Filter kategori">
+                    <div role="group" aria-label="Filter kategori" className="mb-4 flex gap-2 overflow-x-auto pb-1">
                         <button
+                            type="button"
+                            aria-pressed={category === null}
                             onClick={() => setCategory(null)}
-                            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${category === null ? 'bg-[var(--pos-primary)] text-[var(--pos-surface)]' : 'border border-[var(--pos-border)] bg-[var(--pos-surface)] hover:bg-[var(--pos-raised)]'}`}
+                            className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${category === null ? 'bg-[var(--pos-primary)] text-[var(--pos-surface)]' : 'border border-[var(--pos-border)] bg-[var(--pos-surface)] hover:bg-[var(--pos-raised)]'}`}
                         >
                             Semua
                         </button>
                         {categories.map((item) => (
                             <button
                                 key={item.id}
+                                type="button"
+                                aria-pressed={category === item.id}
                                 onClick={() => setCategory(item.id)}
-                                className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${category === item.id ? 'bg-[var(--pos-primary)] text-[var(--pos-surface)]' : 'border border-[var(--pos-border)] bg-[var(--pos-surface)] hover:bg-[var(--pos-raised)]'}`}
+                                className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${category === item.id ? 'bg-[var(--pos-primary)] text-[var(--pos-surface)]' : 'border border-[var(--pos-border)] bg-[var(--pos-surface)] hover:bg-[var(--pos-raised)]'}`}
                             >
                                 {item.name}
                             </button>
@@ -621,12 +630,13 @@ export default function POSIndex() {
                             </div>
                             <div className="flex items-center gap-1">
                                 <button
+                                    ref={holdRef}
                                     type="button"
                                     disabled={!cart.length || holding}
                                     onClick={holdTransaction}
-                                    className="rounded-md px-2 py-1 text-sm font-semibold text-[var(--pos-primary)] hover:bg-[var(--pos-primary-soft)] disabled:opacity-40"
+                                    className="min-h-11 rounded-md px-3 py-2 text-sm font-semibold text-[var(--pos-primary)] hover:bg-[var(--pos-primary-soft)] disabled:opacity-40"
                                 >
-                                    {holding ? 'Menyimpan…' : 'Tahan'}
+                                    {holding ? 'Menyimpan…' : 'Tahan · F8'}
                                 </button>
                                 <button
                                     type="button"
