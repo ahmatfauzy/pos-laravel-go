@@ -25,6 +25,8 @@ export default function AppLayout({
     const isActive = (href: string) => currentPath === href || (href !== '/' && currentPath.startsWith(`${href}/`));
     const navClass = (href: string, nested = false) =>
         `flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)] ${nested ? 'ml-9 mt-1' : ''} ${isActive(href) ? 'border-l-[3px] border-[var(--pos-primary)] bg-[var(--pos-primary-soft)] pl-[9px] font-semibold text-[var(--pos-primary)]' : 'text-[var(--pos-secondary)] hover:bg-[var(--pos-raised)]'}`;
+    const mobileNavClass = (href: string) =>
+        `shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold ${isActive(href) ? 'bg-[var(--pos-primary-soft)] text-[var(--pos-primary)]' : 'text-[var(--pos-secondary)] hover:bg-[var(--pos-raised)]'}`;
 
     useLayoutEffect(() => {
         const nav = sidebarNavRef.current;
@@ -375,14 +377,16 @@ export default function AppLayout({
                         >
                             <Link
                                 href="/"
-                                className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                aria-current={isActive('/') ? 'page' : undefined}
+                                className={mobileNavClass('/')}
                             >
                                 Dashboard
                             </Link>
                             {auth.permissions.includes('pos.sell') && (
                                 <Link
                                     href="/pos"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/pos') ? 'page' : undefined}
+                                    className={mobileNavClass('/pos')}
                                 >
                                     POS
                                 </Link>
@@ -390,7 +394,8 @@ export default function AppLayout({
                             {auth.permissions.includes('promotions.manage') && (
                                 <Link
                                     href="/promotions"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/promotions') ? 'page' : undefined}
+                                    className={mobileNavClass('/promotions')}
                                 >
                                     Promosi
                                 </Link>
@@ -399,7 +404,8 @@ export default function AppLayout({
                                 auth.permissions.includes('products.manage')) && (
                                 <Link
                                     href="/products"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/products') ? 'page' : undefined}
+                                    className={mobileNavClass('/products')}
                                 >
                                     Produk
                                 </Link>
@@ -407,7 +413,8 @@ export default function AppLayout({
                             {auth.permissions.includes('products.view') && (
                                 <Link
                                     href="/categories"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/categories') ? 'page' : undefined}
+                                    className={mobileNavClass('/categories')}
                                 >
                                     Kategori
                                 </Link>
@@ -415,7 +422,8 @@ export default function AppLayout({
                             {auth.permissions.includes('products.view') && (
                                 <Link
                                     href="/catalog/attributes"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/catalog/attributes') ? 'page' : undefined}
+                                    className={mobileNavClass('/catalog/attributes')}
                                 >
                                     Merek & satuan
                                 </Link>
@@ -423,7 +431,8 @@ export default function AppLayout({
                             {auth.permissions.includes('inventory.view') && (
                                 <Link
                                     href="/inventory"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/inventory') ? 'page' : undefined}
+                                    className={mobileNavClass('/inventory')}
                                 >
                                     Stok
                                 </Link>
@@ -431,7 +440,8 @@ export default function AppLayout({
                             {auth.permissions.includes('purchasing.view') && (
                                 <Link
                                     href="/purchases"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/purchases') ? 'page' : undefined}
+                                    className={mobileNavClass('/purchases')}
                                 >
                                     Pembelian
                                 </Link>
@@ -439,7 +449,8 @@ export default function AppLayout({
                             {auth.permissions.includes('sales.view') && (
                                 <Link
                                     href="/sales"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/sales') ? 'page' : undefined}
+                                    className={mobileNavClass('/sales')}
                                 >
                                     Transaksi
                                 </Link>
@@ -447,7 +458,8 @@ export default function AppLayout({
                             {auth.permissions.includes('customers.view') && (
                                 <Link
                                     href="/customers"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/customers') ? 'page' : undefined}
+                                    className={mobileNavClass('/customers')}
                                 >
                                     Pelanggan
                                 </Link>
@@ -455,7 +467,8 @@ export default function AppLayout({
                             {auth.permissions.includes('shifts.manage') && (
                                 <Link
                                     href="/shifts"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/shifts') ? 'page' : undefined}
+                                    className={mobileNavClass('/shifts')}
                                 >
                                     Shift
                                 </Link>
@@ -463,7 +476,8 @@ export default function AppLayout({
                             {auth.permissions.includes('expenses.view') && (
                                 <Link
                                     href="/expenses"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/expenses') ? 'page' : undefined}
+                                    className={mobileNavClass('/expenses')}
                                 >
                                     Pengeluaran
                                 </Link>
@@ -472,25 +486,29 @@ export default function AppLayout({
                                 <>
                                     <Link
                                         href="/reports/sales"
-                                        className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        aria-current={isActive('/reports/sales') ? 'page' : undefined}
+                                        className={mobileNavClass('/reports/sales')}
                                     >
                                         Laporan
                                     </Link>
                                     <Link
                                         href="/reports/inventory"
-                                        className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        aria-current={isActive('/reports/inventory') ? 'page' : undefined}
+                                        className={mobileNavClass('/reports/inventory')}
                                     >
                                         Valuasi stok
                                     </Link>
                                     <Link
                                         href="/reports/purchases"
-                                        className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        aria-current={isActive('/reports/purchases') ? 'page' : undefined}
+                                        className={mobileNavClass('/reports/purchases')}
                                     >
                                         Pembelian
                                     </Link>
                                     <Link
                                         href="/reports/financial"
-                                        className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                        aria-current={isActive('/reports/financial') ? 'page' : undefined}
+                                        className={mobileNavClass('/reports/financial')}
                                     >
                                         Arus kas
                                     </Link>
@@ -499,7 +517,8 @@ export default function AppLayout({
                             {auth.permissions.includes('outlets.view') && (
                                 <Link
                                     href="/outlets"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/outlets') ? 'page' : undefined}
+                                    className={mobileNavClass('/outlets')}
                                 >
                                     Outlet
                                 </Link>
@@ -507,7 +526,8 @@ export default function AppLayout({
                             {auth.permissions.includes('users.view') && (
                                 <Link
                                     href="/users"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/users') ? 'page' : undefined}
+                                    className={mobileNavClass('/users')}
                                 >
                                     Pengguna
                                 </Link>
@@ -515,7 +535,8 @@ export default function AppLayout({
                             {auth.permissions.includes('settings.manage') && (
                                 <Link
                                     href="/settings"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/settings') ? 'page' : undefined}
+                                    className={mobileNavClass('/settings')}
                                 >
                                     Pengaturan
                                 </Link>
@@ -523,14 +544,16 @@ export default function AppLayout({
                             {auth.permissions.includes('roles.manage') && (
                                 <Link
                                     href="/roles"
-                                    className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                    aria-current={isActive('/roles') ? 'page' : undefined}
+                                    className={mobileNavClass('/roles')}
                                 >
                                     Role dan izin
                                 </Link>
                             )}
                             <Link
                                 href="/profile"
-                                className="shrink-0 min-h-11 rounded-md px-3 py-2 text-sm font-semibold hover:bg-[var(--pos-raised)]"
+                                aria-current={isActive('/profile') ? 'page' : undefined}
+                                className={mobileNavClass('/profile')}
                             >
                                 Profil
                             </Link>
