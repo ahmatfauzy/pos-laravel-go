@@ -122,6 +122,26 @@ func TestCashierCheckoutDeductsStockAndReconcilesCashAtomically(t *testing.T) {
 	}
 	client.PostJSON(fmt.Sprintf("/pos/holds/%d/resume", held.ID), map[string]any{}).AssertRedirect("/pos")
 	client.Get("/pos").AssertInertia("POS/Index").AssertProp("resumedHold.discount_amount", 500)
+	client.PostJSON("/pos/checkout", map[string]any{
+		"idempotency_key": "underpaid-checkout-0001",
+		"items":           []map[string]any{{"product_id": product.ID, "quantity": "2"}},
+		"payments":        []map[string]any{{"payment_method_id": cash.ID, "amount": 2499}},
+		"discount_amount": 500,
+	}).AssertStatus(422)
+	client.PostJSON("/pos/checkout", map[string]any{
+		"idempotency_key": "oversold-checkout-0001",
+		"items":           []map[string]any{{"product_id": product.ID, "quantity": "4"}},
+		"payments":        []map[string]any{{"payment_method_id": cash.ID, "amount": 6000}},
+	}).AssertStatus(422)
+	for _, key := range []string{"underpaid-checkout-0001", "oversold-checkout-0001"} {
+		if exists, err := db.Table("sales").WhereEq("idempotency_key", key).Exists(client.Context()); err != nil || exists {
+			t.Fatalf("invalid checkout %q created a sale (exists=%t, error=%v)", key, exists, err)
+		}
+	}
+	unchangedStock, err := model.Find[models.Inventory](client.Context(), inventory.ID)
+	if err != nil || !unchangedStock.Quantity.Equal(numeric.FromInt(3)) {
+		t.Fatalf("stock after rejected checkouts is %s (error: %v), want 3", unchangedStock.Quantity.String(), err)
+	}
 	checkoutResponse := client.PostJSON("/pos/checkout", map[string]any{
 		"idempotency_key": "checkout-request-0001",
 		"items":           []map[string]any{{"product_id": product.ID, "quantity": "2"}},
@@ -268,6 +288,15 @@ func TestCashierCheckoutDeductsStockAndReconcilesCashAtomically(t *testing.T) {
 	}
 	if returnedSale.Status != "returned" {
 		t.Fatalf("sale status is %s, want returned", returnedSale.Status)
+	}
+	client.PostJSON(salePath+"/returns", map[string]any{
+		"reason":            "Retur melebihi jumlah pembelian",
+		"payment_method_id": cash.ID,
+		"items":             []map[string]any{{"sale_item_id": saleItemID, "quantity": "1", "restock": true}},
+	}).AssertStatus(422)
+	returnCount, err := db.Table("sale_returns").WhereEq("sale_id", sale.ID).Count(client.Context())
+	if err != nil || returnCount != 2 {
+		t.Fatalf("sale has %d returns after rejected excess return (error: %v), want 2", returnCount, err)
 	}
 	updatedCustomer, err := model.Find[models.Customer](client.Context(), customer.ID)
 	if err != nil {

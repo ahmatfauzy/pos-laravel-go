@@ -73,7 +73,7 @@ The checklist tracks the requested production POS scope. A checked item means th
 
 ## Phase 8 — Production hardening
 
-- [ ] Feature tests for authentication, authorization, outlet isolation, and critical workflows (auth, password reset, role/permission boundaries, checkout, duplicate prevention, loyalty earning/redemption and return/void reversals, purchasing receipt/payment/return, and POS hold/resume covered so far).
+- [ ] Feature tests for authentication, authorization, outlet isolation, and critical workflows (auth, password reset, role/permission boundaries, checkout underpayment/stock limits/duplicate prevention, over-return rejection, loyalty reversals, purchasing receipt/payment/return, and POS hold/resume covered so far).
 - [ ] Financial/inventory edge cases, duplicate requests, and concurrency tests.
 - [x] Lint, formatting, static analysis, feature tests, TypeScript typecheck, and production frontend build pass.
 - [x] Deployment, backup/restore, environment, and operational documentation.
