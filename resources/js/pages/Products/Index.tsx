@@ -512,7 +512,99 @@ export default function ProductsIndex() {
             )}
 
             <section className="overflow-hidden rounded-xl border border-[var(--pos-border)] bg-[var(--pos-surface)]">
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {products.data.map((product) => (
+                        <article key={product.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex items-start gap-3">
+                                {product.image_url && (
+                                    <img src={product.image_url} alt="" className="size-12 rounded-md object-cover" />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="break-words font-semibold">{product.name}</h3>
+                                    {product.variant_label && (
+                                        <p className="mt-0.5 text-xs text-[var(--pos-secondary)]">
+                                            Varian · {product.variant_label}
+                                        </p>
+                                    )}
+                                    <p className="mt-1 text-xs text-[var(--pos-muted)]">
+                                        {product.sku} · {product.barcode || 'Tanpa barcode'}
+                                    </p>
+                                </div>
+                                <span
+                                    className={`shrink-0 text-xs font-semibold ${product.is_active ? 'text-green-800' : 'text-[var(--pos-muted)]'}`}
+                                >
+                                    {product.is_active ? 'Aktif' : 'Nonaktif'}
+                                </span>
+                            </div>
+                            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Harga jual</dt>
+                                    <dd className="mt-0.5 font-semibold tabular-nums">
+                                        {money.format(product.selling_price)}
+                                    </dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Stok outlet</dt>
+                                    <dd className="mt-0.5 font-semibold tabular-nums">
+                                        {product.stock_tracked
+                                            ? Number(stockByProduct[String(product.id)] ?? 0).toLocaleString('id-ID')
+                                            : 'Tidak dilacak'}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Stok minimum</dt>
+                                    <dd className="mt-0.5 tabular-nums">
+                                        {Number(product.minimum_stock).toLocaleString('id-ID')}
+                                    </dd>
+                                </div>
+                                {(product.brand_id || product.unit_id) && (
+                                    <div className="text-right">
+                                        <dt className="text-xs text-[var(--pos-muted)]">Merek / satuan</dt>
+                                        <dd className="mt-0.5">
+                                            {brands.find((brand) => brand.id === product.brand_id)?.name}
+                                            {product.brand_id && product.unit_id ? ' · ' : ''}
+                                            {units.find((unit) => unit.id === product.unit_id)?.abbreviation}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                            <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--pos-border)] pt-3">
+                                <Link href={`/products/${product.id}/prices`} className="pos-button-secondary min-h-11">
+                                    Riwayat harga
+                                </Link>
+                                <Link href={`/products/${product.id}/label`} className="pos-button-secondary min-h-11">
+                                    Label
+                                </Link>
+                                {canManage && (
+                                    <button type="button" onClick={() => edit(product)} className="pos-button min-h-11">
+                                        {product.is_active ? 'Ubah' : 'Ubah / aktifkan'}
+                                    </button>
+                                )}
+                                {canManage && product.is_active && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (window.confirm(`Nonaktifkan ${product.name}?`))
+                                                router.delete(`/products/${product.id}`);
+                                        }}
+                                        className="min-h-11 rounded-lg px-3 font-semibold text-red-800 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700"
+                                    >
+                                        Nonaktifkan
+                                    </button>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+                    {products.data.length === 0 && (
+                        <div className="px-3 py-10 text-center">
+                            <p className="font-semibold">Belum ada produk</p>
+                            <p className="mt-1 text-sm text-[var(--pos-secondary)]">
+                                Tambahkan produk pertama untuk mulai menyiapkan katalog dan stok outlet.
+                            </p>
+                        </div>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[760px] border-collapse text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>

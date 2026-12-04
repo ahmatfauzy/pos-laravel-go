@@ -434,7 +434,47 @@ export default function InventoryIndex() {
                 <div className="border-b border-[var(--pos-border)] px-5 py-4">
                     <h3 className="font-semibold">Saldo per produk</h3>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {inventories.map((inventory) => {
+                        const product = byProduct.get(inventory.product_id);
+                        return (
+                            <article
+                                key={inventory.product_id}
+                                className="rounded-lg border border-[var(--pos-border)] p-4"
+                            >
+                                <h4 className="break-words font-semibold">{product?.name ?? 'Produk diarsipkan'}</h4>
+                                <p className="mt-1 font-mono text-xs text-[var(--pos-muted)]">{product?.sku}</p>
+                                <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                    <div>
+                                        <dt className="text-xs text-[var(--pos-muted)]">Stok</dt>
+                                        <dd className="mt-0.5 font-semibold tabular-nums">
+                                            {Number(inventory.quantity).toLocaleString('id-ID')}
+                                        </dd>
+                                    </div>
+                                    <div className="text-right">
+                                        <dt className="text-xs text-[var(--pos-muted)]">Minimum</dt>
+                                        <dd className="mt-0.5 tabular-nums">
+                                            {Number(product?.minimum_stock ?? 0).toLocaleString('id-ID')}
+                                        </dd>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <dt className="text-xs text-[var(--pos-muted)]">Biaya rata-rata</dt>
+                                        <dd className="mt-0.5 tabular-nums">
+                                            {money.format(Number(inventory.average_unit_cost))}
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </article>
+                        );
+                    })}
+                    {inventories.length === 0 && (
+                        <p className="px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
+                            Belum ada saldo stok di outlet ini. Catat stok awal melalui penyesuaian masuk atau
+                            penerimaan pembelian.
+                        </p>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[640px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>
@@ -487,7 +527,44 @@ export default function InventoryIndex() {
                         Checkout memakai lot yang tanggal kedaluwarsanya paling dekat lebih dahulu.
                     </p>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {batches.map((batch) => {
+                        const state = expiryStatus(batch.expires_on);
+                        return (
+                            <article key={batch.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                                <h4 className="break-words font-semibold">{batch.product_name}</h4>
+                                <p className="mt-1 font-mono text-xs text-[var(--pos-muted)]">{batch.sku}</p>
+                                <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                    <div>
+                                        <dt className="text-xs text-[var(--pos-muted)]">Nomor batch</dt>
+                                        <dd className="mt-0.5 break-words font-mono">{batch.batch_number || '—'}</dd>
+                                    </div>
+                                    <div className="text-right">
+                                        <dt className="text-xs text-[var(--pos-muted)]">Kuantitas</dt>
+                                        <dd className="mt-0.5 font-semibold tabular-nums">
+                                            {Number(batch.quantity).toLocaleString('id-ID')}
+                                        </dd>
+                                    </div>
+                                    <div className="col-span-2">
+                                        <dt className="text-xs text-[var(--pos-muted)]">Kedaluwarsa</dt>
+                                        <dd className="mt-0.5">
+                                            {formatDateOnly(batch.expires_on)}{' '}
+                                            <span className={`ml-1 text-xs font-medium ${state.tone}`}>
+                                                {state.label}
+                                            </span>
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </article>
+                        );
+                    })}
+                    {batches.length === 0 && (
+                        <p className="px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
+                            Belum ada batch aktif untuk produk yang melacak kedaluwarsa.
+                        </p>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[640px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>
@@ -537,7 +614,46 @@ export default function InventoryIndex() {
                 <div className="border-b border-[var(--pos-border)] px-5 py-4">
                     <h3 className="font-semibold">Ledger pergerakan terbaru</h3>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {movements.map((movement) => (
+                        <article key={movement.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <h4 className="break-words font-semibold">
+                                {byProduct.get(movement.product_id)?.name ?? 'Produk diarsipkan'}
+                            </h4>
+                            <p className="mt-1 text-xs text-[var(--pos-muted)]">
+                                {new Date(movement.created_at).toLocaleString('id-ID')}
+                            </p>
+                            <dl className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Jenis</dt>
+                                    <dd className="mt-0.5">{movement.kind.replaceAll('_', ' ')}</dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Perubahan</dt>
+                                    <dd className="mt-0.5 tabular-nums">
+                                        {Number(movement.quantity_change).toLocaleString('id-ID')}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-xs text-[var(--pos-muted)]">Saldo sesudah</dt>
+                                    <dd className="mt-0.5 tabular-nums">
+                                        {Number(movement.quantity_after).toLocaleString('id-ID')}
+                                    </dd>
+                                </div>
+                                <div className="text-right">
+                                    <dt className="text-xs text-[var(--pos-muted)]">Alasan</dt>
+                                    <dd className="mt-0.5 break-words">{movement.reason ?? '—'}</dd>
+                                </div>
+                            </dl>
+                        </article>
+                    ))}
+                    {movements.length === 0 && (
+                        <p className="px-3 py-8 text-center text-sm text-[var(--pos-secondary)]">
+                            Belum ada pergerakan stok.
+                        </p>
+                    )}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[640px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>

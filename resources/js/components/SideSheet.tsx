@@ -54,7 +54,7 @@ export default function SideSheet({ open, title, description, onClose, children 
                         type="button"
                         onClick={onClose}
                         aria-label="Tutup panel"
-                        className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-[var(--pos-border)] text-lg leading-none hover:bg-[var(--pos-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)]"
+                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-[var(--pos-border)] text-lg leading-none hover:bg-[var(--pos-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)]"
                     >
                         <svg
                             aria-hidden="true"

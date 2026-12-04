@@ -187,7 +187,36 @@ export default function SettingsIndex() {
                         Tambah metode
                     </button>
                 </header>
-                <div className="overflow-x-auto">
+                <div className="grid gap-3 p-3 sm:hidden">
+                    {paymentMethods.map((method) => (
+                        <article key={method.id} className="rounded-lg border border-[var(--pos-border)] p-4">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <h4 className="break-words font-semibold">{method.name}</h4>
+                                    <p className="mt-0.5 text-xs text-[var(--pos-muted)]">{method.code}</p>
+                                </div>
+                                <span
+                                    className={`shrink-0 text-xs font-semibold ${method.is_active ? 'text-green-800' : 'text-[var(--pos-muted)]'}`}
+                                >
+                                    {method.is_active ? 'Aktif' : 'Nonaktif'}
+                                </span>
+                            </div>
+                            <div className="mt-3 flex items-center justify-between gap-3 border-t border-[var(--pos-border)] pt-3 text-sm">
+                                <span className="text-[var(--pos-secondary)]">
+                                    {method.kind === 'cash' ? 'Tunai' : 'Manual'}
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => editMethod(method)}
+                                    className="min-h-11 rounded-lg px-3 font-semibold text-[var(--pos-primary)] hover:bg-[var(--pos-primary-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pos-primary)]"
+                                >
+                                    {method.is_active ? 'Ubah' : 'Ubah / aktifkan'}
+                                </button>
+                            </div>
+                        </article>
+                    ))}
+                </div>
+                <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full min-w-[620px] text-left text-sm">
                         <thead className="bg-[var(--pos-raised)] text-xs uppercase tracking-wide text-[var(--pos-secondary)]">
                             <tr>
