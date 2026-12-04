@@ -68,7 +68,7 @@ The checklist tracks the requested production POS scope. A checked item means th
 
 - [x] Preserve the user-designated `DESIGN.md` system and run Impeccable checks (automated detector is clean; visual capture is blocked because Chrome is unavailable).
 - [x] Create/edit data entry forms open in a right-side sheet across master data, inventory, purchasing, profile, and cashier shift workflows.
-- [ ] Broad responsive/accessibility review and viewport verification remain; POS category filters expose their selected state, primary navigation and checkout controls now meet 44px touch height, and browser viewport verification is unavailable in this environment.
+- [ ] Broad responsive/accessibility review remains; POS category filters expose their selected state, primary navigation and checkout controls now meet 44px touch height, and the login screen was visually reviewed at 320×740, 390×844, 768×1024, 1366×900, and 1920×1080 without visible clipping. Operational pages still need authenticated viewport review.
 - [ ] Verify POS and management pages at desktop, tablet, and mobile sizes.
 
 ## Phase 8 — Production hardening
