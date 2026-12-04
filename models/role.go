@@ -63,18 +63,21 @@ func HasAnyPermission(ctx context.Context, userID int64, key string) (bool, erro
 }
 
 func HasPermissionAtOutlet(ctx context.Context, userID, outletID int64, key string) (bool, error) {
-	query := db.Table("user_roles as ur").
-		Join("role_permissions as rp", "rp.role_id", "=", "ur.role_id").
-		Join("permissions as p", "p.id", "=", "rp.permission_id").
-		WhereEq("ur.user_id", userID).
-		WhereEq("p.key", key)
+	query := func() *db.Query {
+		return db.Table("user_roles as ur").
+			Join("role_permissions as rp", "rp.role_id", "=", "ur.role_id").
+			Join("permissions as p", "p.id", "=", "rp.permission_id").
+			WhereEq("ur.user_id", userID).
+			WhereEq("p.key", key)
+	}
 
-	global, err := query.WhereNull("ur.outlet_id").Exists(ctx)
+	global, err := query().WhereNull("ur.outlet_id").Exists(ctx)
 	if err != nil || global {
 		return global, err
 	}
 
-	return query.WhereEq("ur.outlet_id", outletID).Exists(ctx)
+	scoped, err := query().WhereEq("ur.outlet_id", outletID).Exists(ctx)
+	return scoped, err
 }
 
 func CanAccessOutlet(ctx context.Context, userID, outletID int64) (bool, error) {
@@ -83,7 +86,8 @@ func CanAccessOutlet(ctx context.Context, userID, outletID int64) (bool, error) 
 		return global, err
 	}
 
-	return db.Table("user_outlets").WhereEq("user_id", userID).WhereEq("outlet_id", outletID).Exists(ctx)
+	allowed, err := db.Table("user_outlets").WhereEq("user_id", userID).WhereEq("outlet_id", outletID).Exists(ctx)
+	return allowed, err
 }
 
 func AccessibleOutlets(ctx context.Context, userID int64) ([]Outlet, error) {
@@ -95,7 +99,18 @@ func AccessibleOutlets(ctx context.Context, userID int64) ([]Outlet, error) {
 	query := db.Table("outlets").WhereEq("is_active", true)
 	if !global {
 		query = query.Join("user_outlets", "user_outlets.outlet_id", "=", "outlets.id").
-			WhereEq("user_outlets.user_id", userID)
+			WhereEq("user_outlets.user_id", userID).
+			Select(
+				"outlets.id as id",
+				"outlets.business_id as business_id",
+				"outlets.code as code",
+				"outlets.name as name",
+				"outlets.phone as phone",
+				"outlets.address as address",
+				"outlets.is_active as is_active",
+				"outlets.created_at as created_at",
+				"outlets.updated_at as updated_at",
+			)
 	}
 
 	return query.OrderBy("outlets.name").Get[Outlet](ctx)

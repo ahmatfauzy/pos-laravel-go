@@ -120,6 +120,10 @@ func TestOutletScopedUserCannotSwitchToUnassignedOutlet(t *testing.T) {
 	if err := model.Create(client.Context(), &models.UserOutlet{UserID: user.ID, OutletID: source.ID}); err != nil {
 		t.Fatal(err)
 	}
+	canViewReports, err := models.HasPermissionAtOutlet(client.Context(), user.ID, source.ID, "reports.view")
+	if err != nil || !canViewReports {
+		t.Fatalf("manager has permission for the assigned outlet: allowed=%t error=%v", canViewReports, err)
+	}
 	product := models.Product{BusinessID: business.ID, Name: "Produk Outlet", SKU: "SCOPE-01", StockTracked: true, IsActive: true}
 	if err := model.Create(client.Context(), &product); err != nil {
 		t.Fatal(err)
@@ -154,6 +158,7 @@ func TestOutletScopedUserCannotSwitchToUnassignedOutlet(t *testing.T) {
 	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.PostJSON("/outlet", map[string]any{"outlet_id": source.ID})
+	client.Get("/sales").AssertInertia("Sales/Index")
 	client.Get("/reports/sales").AssertInertia("Reports/Sales").AssertProp("summary.transactions", 1).AssertProp("summary.net_sales", 100)
 	client.PostJSON("/outlet", map[string]any{"outlet_id": destination.ID}).AssertStatus(404)
 }
