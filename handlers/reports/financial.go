@@ -11,13 +11,13 @@ import (
 )
 
 type CashFlowSummary struct {
-	SalesInflow       int64 `json:"sales_inflow"`
-	RefundOutflow     int64 `json:"refund_outflow"`
-	SupplierOutflow   int64 `json:"supplier_outflow"`
-	ExpenseOutflow    int64 `json:"expense_outflow"`
-	OtherInflow       int64 `json:"other_inflow"`
-	OtherOutflow      int64 `json:"other_outflow"`
-	NetMovement       int64 `json:"net_movement"`
+	SalesInflow     int64 `json:"sales_inflow"`
+	RefundOutflow   int64 `json:"refund_outflow"`
+	SupplierOutflow int64 `json:"supplier_outflow"`
+	ExpenseOutflow  int64 `json:"expense_outflow"`
+	OtherInflow     int64 `json:"other_inflow"`
+	OtherOutflow    int64 `json:"other_outflow"`
+	NetMovement     int64 `json:"net_movement"`
 }
 
 type CashFlowDay struct {
@@ -117,7 +117,6 @@ func Financial(r *web.Request) *web.Response {
 	flowArgs = append(flowArgs, outlet.ID, from, end)
 	flowArgs = append(flowArgs, args...)
 	flowArgs = append(flowArgs, args...)
-	flowArgs = append(flowArgs, outlet.ID, from, end)
 	flowArgs = append(flowArgs, outlet.ID, from, end)
 	flowArgs = append(flowArgs, outlet.ID, from, end)
 	flowArgs = append(flowArgs, outlet.ID, from, end)
