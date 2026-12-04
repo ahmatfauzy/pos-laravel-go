@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
+	"go.laravel.com/numeric"
 
 	"app/models"
 	"app/tests"
@@ -84,4 +85,55 @@ func TestOwnerCanCreateAndUpdateOutletsWithoutRemovingFinalActiveOutlet(t *testi
 	if !updated.IsActive {
 		t.Fatal("an inactive outlet should remain visible and be reactivatable")
 	}
+}
+
+func TestOutletScopedUserCannotSwitchToOrReadAnotherOutletsInventory(t *testing.T) {
+	client := tests.New(t)
+	password, err := hash.Make(client.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Manager", Email: "outlet-scope@example.com", Password: password, IsActive: true}
+	if err := model.Create(client.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	role, err := model.Query[models.Role]().WhereEq("slug", "owner").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	business := models.Business{Name: "Bisnis Outlet Terbatas"}
+	if err := model.Create(client.Context(), &business); err != nil {
+		t.Fatal(err)
+	}
+	source := models.Outlet{BusinessID: business.ID, Code: "SCOPE-A", Name: "Outlet A", IsActive: true}
+	destination := models.Outlet{BusinessID: business.ID, Code: "SCOPE-B", Name: "Outlet B", IsActive: true}
+	for _, outlet := range []*models.Outlet{&source, &destination} {
+		if err := model.Create(client.Context(), outlet); err != nil {
+			t.Fatal(err)
+		}
+	}
+	scopedOutletID := source.ID
+	if err := model.Create(client.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID, OutletID: &scopedOutletID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(client.Context(), &models.UserOutlet{UserID: user.ID, OutletID: source.ID}); err != nil {
+		t.Fatal(err)
+	}
+	product := models.Product{BusinessID: business.ID, Name: "Produk Outlet", SKU: "SCOPE-01", StockTracked: true, IsActive: true}
+	if err := model.Create(client.Context(), &product); err != nil {
+		t.Fatal(err)
+	}
+	for _, inventory := range []models.Inventory{
+		{ProductID: product.ID, OutletID: source.ID, Quantity: numeric.FromInt(2)},
+		{ProductID: product.ID, OutletID: destination.ID, Quantity: numeric.FromInt(99)},
+	} {
+		if err := model.Create(client.Context(), &inventory); err != nil {
+			t.Fatal(err)
+		}
+	}
+	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	client.PostJSON("/outlet", map[string]any{"outlet_id": destination.ID}).AssertStatus(404)
+	client.Get("/inventory").AssertInertia("Inventory/Index").
+		AssertProp("inventories.0.outlet_id", source.ID).
+		AssertPropMissing("inventories.1")
 }
