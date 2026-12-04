@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strconv"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
@@ -131,7 +132,28 @@ func TestOutletScopedUserCannotSwitchToUnassignedOutlet(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	for _, outlet := range []models.Outlet{source, destination} {
+		register := models.CashRegister{OutletID: outlet.ID, Name: "Kasir " + outlet.Code, IsActive: true}
+		if err := model.Create(client.Context(), &register); err != nil {
+			t.Fatal(err)
+		}
+		shift := models.CashierShift{CashRegisterID: register.ID, OutletID: outlet.ID, CashierID: user.ID, Status: "closed", OpenedAt: time.Now().UTC()}
+		if err := model.Create(client.Context(), &shift); err != nil {
+			t.Fatal(err)
+		}
+		total := int64(100)
+		number, key := "SALE-"+outlet.Code, "sale-"+outlet.Code
+		if outlet.ID == destination.ID {
+			total = 9900
+		}
+		sale := models.Sale{BusinessID: business.ID, OutletID: outlet.ID, CashierID: user.ID, ShiftID: shift.ID,
+			Number: number, IdempotencyKey: key, Status: "completed", Subtotal: total, Total: total, PaidTotal: total, SoldAt: time.Now().UTC()}
+		if err := model.Create(client.Context(), &sale); err != nil {
+			t.Fatal(err)
+		}
+	}
 	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
 	client.PostJSON("/outlet", map[string]any{"outlet_id": source.ID})
+	client.Get("/reports/sales").AssertInertia("Reports/Sales").AssertProp("summary.transactions", 1).AssertProp("summary.net_sales", 100)
 	client.PostJSON("/outlet", map[string]any{"outlet_id": destination.ID}).AssertStatus(404)
 }
