@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import AppLayout from '../../layouts/AppLayout';
+import ReportHeader from '../../components/reports/ReportHeader';
 
 type Summary = {
     transactions: number;
@@ -83,54 +84,26 @@ export default function SalesReport() {
     return (
         <AppLayout title="Laporan penjualan">
             <Head title="Laporan penjualan" />
-            <div className="sales-report">
-                <div className="mb-6 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-                    <div>
-                        <h2 className="text-2xl font-semibold tracking-[-0.025em]">Laporan penjualan</h2>
-                        <p className="mt-1 text-sm text-[var(--pos-secondary)]">
-                            Ringkasan penjualan dan retur outlet yang sedang dipilih.
-                        </p>
-                    </div>
-                    <div className="print-hide flex flex-wrap items-end gap-3">
-                        <form onSubmit={filter} className="flex flex-wrap items-end gap-3">
-                            <label className="text-sm font-semibold">
-                                Dari
-                                <input
-                                    type="date"
-                                    value={start}
-                                    onChange={(event) => setStart(event.target.value)}
-                                    className="pos-input mt-1 block min-h-10"
-                                    required
-                                />
-                            </label>
-                            <label className="text-sm font-semibold">
-                                Sampai
-                                <input
-                                    type="date"
-                                    value={end}
-                                    onChange={(event) => setEnd(event.target.value)}
-                                    className="pos-input mt-1 block min-h-10"
-                                    required
-                                />
-                            </label>
-                            <button className="pos-button min-h-10 px-5">Terapkan</button>
-                        </form>
-                        <button
-                            type="button"
-                            onClick={exportCsv}
-                            className="min-h-10 rounded-lg border border-[var(--pos-border)] bg-[var(--pos-surface)] px-4 text-sm font-semibold hover:bg-[var(--pos-raised)]"
-                        >
-                            Unduh CSV
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => window.print()}
-                            className="min-h-10 rounded-lg border border-[var(--pos-border)] bg-[var(--pos-surface)] px-4 text-sm font-semibold hover:bg-[var(--pos-raised)]"
-                        >
-                            Cetak
-                        </button>
-                    </div>
-                </div>
+            <div className="sales-report report-page">
+                <ReportHeader
+                    title="Laporan penjualan"
+                    description="Ringkasan penjualan dan retur outlet yang sedang dipilih."
+                    start={start}
+                    end={end}
+                    onStartChange={setStart}
+                    onEndChange={setEnd}
+                    onSubmit={filter}
+                    actions={
+                        <>
+                            <button type="button" onClick={exportCsv} className="report-action">
+                                Unduh CSV
+                            </button>
+                            <button type="button" onClick={() => window.print()} className="report-action">
+                                Cetak
+                            </button>
+                        </>
+                    }
+                />
 
                 <section
                     aria-label="Ringkasan keuangan"
@@ -342,7 +315,7 @@ function Metric({ label, value, strong = false }: { label: string; value: string
     return (
         <div className="min-w-0 px-3 py-4 sm:px-4">
             <p className="text-xs text-[var(--pos-secondary)]">{label}</p>
-            <p className={`mt-1 truncate tabular-nums ${strong ? 'text-base font-semibold' : 'text-sm font-medium'}`}>
+            <p className={`mt-1 break-words tabular-nums ${strong ? 'text-lg font-semibold' : 'text-sm font-medium'}`}>
                 {value}
             </p>
         </div>

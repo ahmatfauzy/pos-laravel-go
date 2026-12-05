@@ -79,6 +79,24 @@ h3 {
     outline: 3px solid rgb(194 65 12 / 35%);
     outline-offset: 2px;
 }
+.report-action {
+    min-height: 40px;
+    border: 1px solid var(--pos-border);
+    border-radius: 8px;
+    background: var(--pos-surface);
+    padding: 8px 16px;
+    color: var(--pos-ink);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 150ms ease;
+}
+.report-action:hover {
+    background: var(--pos-raised);
+}
+.report-action:focus-visible {
+    outline: 3px solid rgb(194 65 12 / 35%);
+    outline-offset: 2px;
+}
 
 @keyframes sheet-enter {
     from {
@@ -125,20 +143,36 @@ h3 {
         width: 58mm;
         max-width: 58mm;
     }
-    .sales-report,
-    .sales-report * {
+    .report-page,
+    .report-page * {
         visibility: visible;
     }
-    .sales-report {
+    .report-page {
         position: absolute;
         inset: 0;
         width: 100%;
+        padding: 0 4mm;
         color: #1c1917;
         background: #fff;
     }
-    .sales-report section {
+    .report-page section {
         break-inside: avoid;
         border-color: #d6d3d1;
         background: #fff;
+    }
+    .report-page .print-hide {
+        display: none !important;
+    }
+    .report-page .overflow-x-auto {
+        overflow: visible !important;
+    }
+    .report-page table {
+        width: 100%;
+        min-width: 0 !important;
+        font-size: 9pt;
+    }
+    .report-page th,
+    .report-page td {
+        padding: 6px 8px !important;
     }
 }
