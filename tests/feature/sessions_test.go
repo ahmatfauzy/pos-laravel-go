@@ -50,3 +50,27 @@ func TestUsersCanReviewAndEndOtherDatabaseSessions(t *testing.T) {
 		t.Fatalf("active sessions after ending other devices: %d, want 1", count)
 	}
 }
+
+func TestLoginRateLimitCountsOnlyFailedCredentialsAndClearsAfterSuccess(t *testing.T) {
+	client := tests.New(t)
+	password, err := hash.Make(client.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Pemilik", Email: "rate-limit-owner@example.com", Password: password, IsActive: true}
+	if err := model.Create(client.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+
+	for range 4 {
+		client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"incorrect-password"}}).AssertInvalid("email")
+	}
+	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	client.Post("/logout", nil).AssertRedirect("/login")
+
+	for range 5 {
+		client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"incorrect-password"}}).AssertInvalid("email")
+	}
+	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).
+		AssertInvalidMessage("email", "Terlalu banyak percobaan masuk")
+}

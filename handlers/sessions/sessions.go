@@ -61,11 +61,18 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	if err := auth.Attempt(r, form.Email, form.Password, form.Remember); err != nil {
-		_ = rate.Hit(r, key, limit)
+		if _, failed := errors.AsType[*web.InputError](err); failed {
+			if hitErr := rate.Hit(r, key, limit); hitErr != nil {
+				return web.Fail(hitErr)
+			}
+		}
+
 		return web.Fail(err)
 	}
 
-	_ = rate.Clear(r, key)
+	if err := rate.Clear(r, key); err != nil {
+		return web.Fail(err)
+	}
 
 	return auth.RedirectIntendedRoute("dashboard")
 }
