@@ -384,7 +384,7 @@ func TestConcurrentShiftCloseAndCashMovementPreserveCashLedger(t *testing.T) {
 	go func() {
 		defer requests.Done()
 		<-start
-		responses[1] = second.PostJSON("/shifts/movements", map[string]any{"kind": "in", "amount": 50, "reason": "Tambah uang kecil"})
+		responses[1] = second.From("/shifts").PostJSON("/shifts/movements", map[string]any{"kind": "in", "amount": 50, "reason": "Tambah uang kecil"})
 	}()
 	close(start)
 	requests.Wait()
@@ -395,7 +395,14 @@ func TestConcurrentShiftCloseAndCashMovementPreserveCashLedger(t *testing.T) {
 			t.Fatalf("cash movement returned HTTP 200 without a redirect: %s", responses[1].Body)
 		}
 	} else if responses[1].Status != 422 || !strings.Contains(strings.ToLower(responses[1].Body), "buka shift sebelum mencatat") {
-		t.Fatalf("cash movement returned HTTP %d after concurrent close: %s", responses[1].Status, responses[1].Body)
+		route := ""
+		request := ""
+		if responses[1].Request != nil {
+			matched := responses[1].Request.Route()
+			route = matched.URI + " " + matched.Name + " " + matched.Handler
+			request = responses[1].Request.Method + " " + responses[1].Request.URL.Path
+		}
+		t.Fatalf("cash movement returned HTTP %d after concurrent close: body=%s cause=%v request=%q route=%q reported=%v", responses[1].Status, responses[1].Body, responses[1].Cause, request, route, responses[1].Reported)
 	}
 
 	closed, err := model.Find[models.CashierShift](first.Context(), shift.ID)
