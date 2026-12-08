@@ -2,6 +2,7 @@ package shifts
 
 import (
 	"context"
+	"math"
 	"strings"
 
 	"go.laravel.com/date"
@@ -166,6 +167,9 @@ func Movement(r *web.Request) *web.Response {
 		}
 		if form.Kind == "out" && form.Amount > shift.ExpectedCash {
 			return shiftError{"amount", "Kas keluar melebihi saldo kas yang diharapkan."}
+		}
+		if form.Kind == "in" && shift.ExpectedCash > math.MaxInt64-form.Amount {
+			return shiftError{"amount", "Saldo kas melebihi batas perhitungan yang didukung."}
 		}
 		delta := form.Amount
 		if form.Kind == "out" {

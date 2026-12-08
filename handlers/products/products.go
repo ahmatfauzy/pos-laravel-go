@@ -596,7 +596,7 @@ func Update(r *web.Request) *web.Response {
 				return err
 			}
 			for _, variant := range variants {
-				variant.Name = product.Name
+				variant.Name = lockedProduct.Name
 				if err := model.Save(ctx, &variant); err != nil {
 					return err
 				}

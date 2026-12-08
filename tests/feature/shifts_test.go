@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"math"
 	"net/url"
 	"testing"
 
@@ -82,5 +83,18 @@ func TestCashierShiftCloseReconcilesPhysicalCash(t *testing.T) {
 	movementCount, err := db.Table("cash_movements").WhereEq("shift_id", shift.ID).Count(client.Context())
 	if err != nil || movementCount != 2 {
 		t.Fatalf("closed shift has %d cash movements (error: %v), want 2", movementCount, err)
+	}
+	client.From("/shifts").PostJSON("/shifts", map[string]any{"cash_register_id": selectedRegister.ID, "opening_cash": math.MaxInt64}).AssertRedirect("/pos")
+	shift, err = db.Table("cashier_shifts").WhereEq("cashier_id", user.ID).WhereEq("outlet_id", outlet.ID).WhereEq("status", "open").First[models.CashierShift](client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.From("/shifts").PostJSON("/shifts/movements", map[string]any{"kind": "in", "amount": 1, "reason": "Cegah overflow"}).AssertStatus(422)
+	shift, err = model.Find[models.CashierShift](client.Context(), shift.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if shift.ExpectedCash != math.MaxInt64 {
+		t.Fatalf("expected cash overflowed to %d, want %d", shift.ExpectedCash, int64(math.MaxInt64))
 	}
 }

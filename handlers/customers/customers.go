@@ -84,6 +84,7 @@ func Index(r *web.Request) *web.Response {
 		}
 		refunds, err := db.Table("sale_returns as sr").Join("sales as s", "s.id", "=", "sr.sale_id").
 			WhereEq("s.business_id", outlet.BusinessID).WhereIn("s.customer_id", customerIDs).
+			WhereIn("s.status", []string{"completed", "partially_returned", "returned"}).
 			Select("s.customer_id as customer_id").SelectRaw("sum(sr.amount) as total_refund").GroupBy("s.customer_id").Get[CustomerRefunds](r)
 		if err != nil {
 			return web.Fail(err)

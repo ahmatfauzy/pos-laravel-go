@@ -191,4 +191,14 @@ func TestOwnerImportsProductsFromCSVWithPriceHistory(t *testing.T) {
 		AssertProp("products.total", 1).
 		AssertProp("products.data.0.variant_label", "500g").
 		AssertProp("products.data.0.name", stockProduct.Name)
+	newProductName := "Kopi Nusantara"
+	client.PutJSON("/products/"+strconv.FormatInt(stockProduct.ID, 10), map[string]any{
+		"name": newProductName, "sku": stockProduct.SKU, "barcode": nil, "category_id": nil, "brand_id": brand.ID, "unit_id": unit.ID,
+		"cost_price": 5200, "selling_price": 8500, "minimum_stock": "2", "stock_quantity": "2",
+		"stock_tracked": true, "is_active": true,
+	}).AssertRedirect("/products")
+	variant, err = model.Find[models.Product](client.Context(), variant.ID)
+	if err != nil || variant.Name != newProductName {
+		t.Fatalf("variant name is %q after renaming its parent, want %q (error: %v)", variant.Name, newProductName, err)
+	}
 }

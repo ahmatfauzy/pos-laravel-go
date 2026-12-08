@@ -185,8 +185,28 @@ func makePromotion(r *web.Request, form Form, user *models.User, outlet models.O
 		if !valid {
 			return models.Promotion{}, web.Invalid("outlet_id", "Outlet promo tidak tersedia.")
 		}
+		allowed, err := models.HasPermissionAtOutlet(r, user.ID, *form.OutletID, "promotions.manage")
+		if err != nil {
+			return models.Promotion{}, web.Fail(err)
+		}
+		if !allowed {
+			return models.Promotion{}, web.Invalid("outlet_id", "Anda tidak memiliki izin mengelola promosi pada outlet tersebut.")
+		}
 	} else {
 		form.OutletID = nil
+		outlets, err := db.Table("outlets").WhereEq("business_id", outlet.BusinessID).WhereEq("is_active", true).Get[models.Outlet](r)
+		if err != nil {
+			return models.Promotion{}, web.Fail(err)
+		}
+		for _, candidate := range outlets {
+			allowed, err := models.HasPermissionAtOutlet(r, user.ID, candidate.ID, "promotions.manage")
+			if err != nil {
+				return models.Promotion{}, web.Fail(err)
+			}
+			if !allowed {
+				return models.Promotion{}, web.Invalid("outlet_id", "Promosi semua outlet memerlukan izin mengelola promosi pada setiap outlet aktif.")
+			}
+		}
 	}
 	location, err := time.LoadLocation("Asia/Jakarta")
 	if err != nil {

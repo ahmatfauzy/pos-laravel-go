@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strconv"
 	"testing"
+	"time"
 
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
@@ -68,6 +69,64 @@ func TestOwnersCanManageCustomersWithoutEditingLoyaltyBalance(t *testing.T) {
 	if archived.IsActive {
 		t.Fatal("customer should be archived without deleting transaction history")
 	}
+}
+
+func TestCustomerSpendingIgnoresRefundsFromVoidedSales(t *testing.T) {
+	client := tests.New(t)
+	password, err := hash.Make(client.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Owner", Email: "customer-spending@example.com", Password: password, IsActive: true}
+	if err := model.Create(client.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	role, err := model.Query[models.Role]().WhereEq("slug", "owner").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	business := models.Business{Name: "Bisnis Pelanggan"}
+	if err := model.Create(client.Context(), &business); err != nil {
+		t.Fatal(err)
+	}
+	outlet := models.Outlet{BusinessID: business.ID, Code: "SPEND", Name: "Utama", IsActive: true}
+	if err := model.Create(client.Context(), &outlet); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(client.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(client.Context(), &models.UserOutlet{UserID: user.ID, OutletID: outlet.ID}); err != nil {
+		t.Fatal(err)
+	}
+	register := models.CashRegister{OutletID: outlet.ID, Name: "Kasir", IsActive: true}
+	if err := model.Create(client.Context(), &register); err != nil {
+		t.Fatal(err)
+	}
+	shift := models.CashierShift{CashRegisterID: register.ID, OutletID: outlet.ID, CashierID: user.ID, Status: "closed", OpenedAt: time.Now().UTC()}
+	if err := model.Create(client.Context(), &shift); err != nil {
+		t.Fatal(err)
+	}
+	customer := models.Customer{BusinessID: business.ID, Name: "Pelanggan", IsActive: true}
+	if err := model.Create(client.Context(), &customer); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	completed := models.Sale{BusinessID: business.ID, OutletID: outlet.ID, CashierID: user.ID, ShiftID: shift.ID, CustomerID: &customer.ID,
+		Number: "SALE-CUSTOMER-1", IdempotencyKey: "customer-spend-completed", Status: "completed", Subtotal: 1000, Total: 1000, PaidTotal: 1000, SoldAt: now}
+	voided := models.Sale{BusinessID: business.ID, OutletID: outlet.ID, CashierID: user.ID, ShiftID: shift.ID, CustomerID: &customer.ID,
+		Number: "SALE-CUSTOMER-2", IdempotencyKey: "customer-spend-voided", Status: "voided", Subtotal: 2000, Total: 2000, PaidTotal: 2000, SoldAt: now}
+	for _, sale := range []*models.Sale{&completed, &voided} {
+		if err := model.Create(client.Context(), sale); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := model.Create(client.Context(), &models.SaleReturn{SaleID: voided.ID, ProcessedBy: user.ID, Number: "VOID-CUSTOMER-2",
+		Reason: "Transaksi dibatalkan", Amount: 2000, ReturnedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	client.Get("/customers").AssertInertia("Customers/Index").AssertProp("customers.data.0.total_spent", 1000)
 }
 
 func TestOwnersCanManageProductCategories(t *testing.T) {

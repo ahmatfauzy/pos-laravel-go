@@ -717,6 +717,10 @@ func Checkout(r *web.Request) *web.Response {
 		if cashPaid < change {
 			return checkoutError{"payments", "Uang kembalian hanya dapat diambil dari pembayaran tunai."}
 		}
+		netCash := cashPaid - change
+		if netCash > 0 && shift.ExpectedCash > math.MaxInt64-netCash {
+			return checkoutError{"payments", "Saldo kas shift melebihi batas perhitungan yang didukung."}
+		}
 		random, err := randomHex(8)
 		if err != nil {
 			return err
@@ -820,7 +824,6 @@ func Checkout(r *web.Request) *web.Response {
 				return err
 			}
 		}
-		netCash := cashPaid - change
 		if netCash > 0 {
 			shift.ExpectedCash += netCash
 			if err := model.Save(ctx, &shift); err != nil {

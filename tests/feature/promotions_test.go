@@ -2,6 +2,7 @@ package feature_test
 
 import (
 	"fmt"
+	"net/http"
 	"net/url"
 	"testing"
 
@@ -149,4 +150,58 @@ func TestPromotionDiscountIsRevalidatedAndUsageIsIdempotent(t *testing.T) {
 	edit["is_active"] = true
 	client.PutJSON(fmt.Sprintf("/promotions/%d", promotion.ID), edit).AssertRedirect("/promotions")
 	client.AssertDatabaseHas("promotions", db.Values{"id": promotion.ID, "is_active": true})
+}
+
+func TestOutletScopedPromotionManagerCannotTargetUnassignedOutlets(t *testing.T) {
+	client := tests.New(t)
+	password, err := hash.Make(client.Context(), "correct-horse-battery")
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := models.User{Name: "Promotions Manager", Email: "scoped-promotion@example.com", Password: password, IsActive: true}
+	if err := model.Create(client.Context(), &user); err != nil {
+		t.Fatal(err)
+	}
+	business := models.Business{Name: "Bisnis Promosi"}
+	if err := model.Create(client.Context(), &business); err != nil {
+		t.Fatal(err)
+	}
+	assigned := models.Outlet{BusinessID: business.ID, Code: "PROMO-A", Name: "Outlet A", IsActive: true}
+	unassigned := models.Outlet{BusinessID: business.ID, Code: "PROMO-B", Name: "Outlet B", IsActive: true}
+	for _, outlet := range []*models.Outlet{&assigned, &unassigned} {
+		if err := model.Create(client.Context(), outlet); err != nil {
+			t.Fatal(err)
+		}
+	}
+	role := models.Role{Name: "Promotion Manager", Slug: "promotion-manager", IsSystem: false}
+	if err := model.Create(client.Context(), &role); err != nil {
+		t.Fatal(err)
+	}
+	permission, err := model.Query[models.Permission]().WhereEq("key", "promotions.manage").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(client.Context(), &models.RolePermission{RoleID: role.ID, PermissionID: permission.ID}); err != nil {
+		t.Fatal(err)
+	}
+	scopedOutletID := assigned.ID
+	if err := model.Create(client.Context(), &models.UserRole{UserID: user.ID, RoleID: role.ID, OutletID: &scopedOutletID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := model.Create(client.Context(), &models.UserOutlet{UserID: user.ID, OutletID: assigned.ID}); err != nil {
+		t.Fatal(err)
+	}
+	client.From("/login").Post("/login", url.Values{"email": {user.Email}, "password": {"correct-horse-battery"}}).AssertRedirect("/")
+	form := map[string]any{"code": "OUTLET-PROMO", "name": "Promo Outlet", "kind": "discount", "discount_type": "fixed",
+		"discount_value": 1000, "minimum_subtotal": 0, "is_active": true, "outlet_id": unassigned.ID}
+	client.PostJSON("/promotions", form).AssertStatus(http.StatusUnprocessableEntity)
+	client.AssertDatabaseCount("promotions", 0)
+
+	form["outlet_id"] = nil
+	client.PostJSON("/promotions", form).AssertStatus(http.StatusUnprocessableEntity)
+	client.AssertDatabaseCount("promotions", 0)
+
+	form["outlet_id"] = assigned.ID
+	client.PostJSON("/promotions", form).AssertRedirect("/promotions")
+	client.AssertDatabaseCount("promotions", 1)
 }
